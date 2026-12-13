@@ -16,6 +16,7 @@ import { Route as CasesRouteImport } from './routes/cases'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MeridianRouteImport } from './routes/meridian'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as QuestionsRouteImport } from './routes/questions'
@@ -53,10 +54,15 @@ import { Route as ApiThreadwiseRouteImport } from './routes/api/threadwise'
 import { Route as ApiWeeklyReviewRouteImport } from './routes/api/weekly-review'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CaseSubjectRouteImport } from './routes/case.$subject'
+import { Route as MeridianIndexRouteImport } from './routes/meridian.index'
+import { Route as MeridianConceptsRouteImport } from './routes/meridian.concepts'
+import { Route as MeridianReadRouteImport } from './routes/meridian.read'
 import { Route as PracticeTokenRouteImport } from './routes/practice.$token'
 import { Route as QuestionIdRouteImport } from './routes/question.$id'
 import { Route as ReadTokenRouteImport } from './routes/read.$token'
 import { Route as ApiCaseSubjectRouteImport } from './routes/api/case.$subject'
+import { Route as ApiMeridianExplainRouteImport } from './routes/api/meridian/explain'
+import { Route as ApiMeridianFeedbackRouteImport } from './routes/api/meridian/feedback'
 import { Route as ApiReadTokenRouteImport } from './routes/api/read.$token'
 
 const IndexRoute = IndexRouteImport.update({
@@ -92,6 +98,11 @@ const LandingRoute = LandingRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeridianRoute = MeridianRouteImport.update({
+  id: '/meridian',
+  path: '/meridian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -279,6 +290,21 @@ const CaseSubjectRoute = CaseSubjectRouteImport.update({
   path: '/case/$subject',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MeridianIndexRoute = MeridianIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MeridianRoute,
+} as any)
+const MeridianConceptsRoute = MeridianConceptsRouteImport.update({
+  id: '/concepts',
+  path: '/concepts',
+  getParentRoute: () => MeridianRoute,
+} as any)
+const MeridianReadRoute = MeridianReadRouteImport.update({
+  id: '/read',
+  path: '/read',
+  getParentRoute: () => MeridianRoute,
+} as any)
 const PracticeTokenRoute = PracticeTokenRouteImport.update({
   id: '/practice/$token',
   path: '/practice/$token',
@@ -299,6 +325,16 @@ const ApiCaseSubjectRoute = ApiCaseSubjectRouteImport.update({
   path: '/api/case/$subject',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMeridianExplainRoute = ApiMeridianExplainRouteImport.update({
+  id: '/api/meridian/explain',
+  path: '/api/meridian/explain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMeridianFeedbackRoute = ApiMeridianFeedbackRouteImport.update({
+  id: '/api/meridian/feedback',
+  path: '/api/meridian/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiReadTokenRoute = ApiReadTokenRouteImport.update({
   id: '/api/read/$token',
   path: '/api/read/$token',
@@ -313,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/digest': typeof DigestRoute
   '/landing': typeof LandingRoute
   '/login': typeof LoginRoute
+  '/meridian': typeof MeridianRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/questions': typeof QuestionsRoute
@@ -350,10 +387,15 @@ export interface FileRoutesByFullPath {
   '/api/weekly-review': typeof ApiWeeklyReviewRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/case/$subject': typeof CaseSubjectRoute
+  '/meridian/concepts': typeof MeridianConceptsRoute
+  '/meridian/read': typeof MeridianReadRoute
   '/practice/$token': typeof PracticeTokenRoute
   '/question/$id': typeof QuestionIdRoute
   '/read/$token': typeof ReadTokenRoute
+  '/meridian/': typeof MeridianIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
+  '/api/meridian/explain': typeof ApiMeridianExplainRoute
+  '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
 }
 export interface FileRoutesByTo {
@@ -401,10 +443,15 @@ export interface FileRoutesByTo {
   '/api/weekly-review': typeof ApiWeeklyReviewRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/case/$subject': typeof CaseSubjectRoute
+  '/meridian/concepts': typeof MeridianConceptsRoute
+  '/meridian/read': typeof MeridianReadRoute
   '/practice/$token': typeof PracticeTokenRoute
   '/question/$id': typeof QuestionIdRoute
   '/read/$token': typeof ReadTokenRoute
+  '/meridian': typeof MeridianIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
+  '/api/meridian/explain': typeof ApiMeridianExplainRoute
+  '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
 }
 export interface FileRoutesById {
@@ -416,6 +463,7 @@ export interface FileRoutesById {
   '/digest': typeof DigestRoute
   '/landing': typeof LandingRoute
   '/login': typeof LoginRoute
+  '/meridian': typeof MeridianRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/questions': typeof QuestionsRoute
@@ -453,10 +501,15 @@ export interface FileRoutesById {
   '/api/weekly-review': typeof ApiWeeklyReviewRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/case/$subject': typeof CaseSubjectRoute
+  '/meridian/concepts': typeof MeridianConceptsRoute
+  '/meridian/read': typeof MeridianReadRoute
   '/practice/$token': typeof PracticeTokenRoute
   '/question/$id': typeof QuestionIdRoute
   '/read/$token': typeof ReadTokenRoute
+  '/meridian/': typeof MeridianIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
+  '/api/meridian/explain': typeof ApiMeridianExplainRoute
+  '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
 }
 export interface FileRouteTypes {
@@ -469,6 +522,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/landing'
     | '/login'
+    | '/meridian'
     | '/privacy'
     | '/profile'
     | '/questions'
@@ -506,10 +560,15 @@ export interface FileRouteTypes {
     | '/api/weekly-review'
     | '/auth/callback'
     | '/case/$subject'
+    | '/meridian/concepts'
+    | '/meridian/read'
     | '/practice/$token'
     | '/question/$id'
     | '/read/$token'
+    | '/meridian/'
     | '/api/case/$subject'
+    | '/api/meridian/explain'
+    | '/api/meridian/feedback'
     | '/api/read/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -557,10 +616,15 @@ export interface FileRouteTypes {
     | '/api/weekly-review'
     | '/auth/callback'
     | '/case/$subject'
+    | '/meridian/concepts'
+    | '/meridian/read'
     | '/practice/$token'
     | '/question/$id'
     | '/read/$token'
+    | '/meridian'
     | '/api/case/$subject'
+    | '/api/meridian/explain'
+    | '/api/meridian/feedback'
     | '/api/read/$token'
   id:
     | '__root__'
@@ -571,6 +635,7 @@ export interface FileRouteTypes {
     | '/digest'
     | '/landing'
     | '/login'
+    | '/meridian'
     | '/privacy'
     | '/profile'
     | '/questions'
@@ -608,10 +673,15 @@ export interface FileRouteTypes {
     | '/api/weekly-review'
     | '/auth/callback'
     | '/case/$subject'
+    | '/meridian/concepts'
+    | '/meridian/read'
     | '/practice/$token'
     | '/question/$id'
     | '/read/$token'
+    | '/meridian/'
     | '/api/case/$subject'
+    | '/api/meridian/explain'
+    | '/api/meridian/feedback'
     | '/api/read/$token'
   fileRoutesById: FileRoutesById
 }
@@ -623,6 +693,7 @@ export interface RootRouteChildren {
   DigestRoute: typeof DigestRoute
   LandingRoute: typeof LandingRoute
   LoginRoute: typeof LoginRoute
+  MeridianRoute: typeof MeridianRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   QuestionsRoute: typeof QuestionsRoute
@@ -664,6 +735,8 @@ export interface RootRouteChildren {
   QuestionIdRoute: typeof QuestionIdRoute
   ReadTokenRoute: typeof ReadTokenRoute
   ApiCaseSubjectRoute: typeof ApiCaseSubjectRoute
+  ApiMeridianExplainRoute: typeof ApiMeridianExplainRoute
+  ApiMeridianFeedbackRoute: typeof ApiMeridianFeedbackRoute
   ApiReadTokenRoute: typeof ApiReadTokenRoute
 }
 
@@ -716,6 +789,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meridian': {
+      id: '/meridian'
+      path: '/meridian'
+      fullPath: '/meridian'
+      preLoaderRoute: typeof MeridianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -977,6 +1057,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaseSubjectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/meridian/': {
+      id: '/meridian/'
+      path: '/'
+      fullPath: '/meridian/'
+      preLoaderRoute: typeof MeridianIndexRouteImport
+      parentRoute: typeof MeridianRoute
+    }
+    '/meridian/concepts': {
+      id: '/meridian/concepts'
+      path: '/concepts'
+      fullPath: '/meridian/concepts'
+      preLoaderRoute: typeof MeridianConceptsRouteImport
+      parentRoute: typeof MeridianRoute
+    }
+    '/meridian/read': {
+      id: '/meridian/read'
+      path: '/read'
+      fullPath: '/meridian/read'
+      preLoaderRoute: typeof MeridianReadRouteImport
+      parentRoute: typeof MeridianRoute
+    }
     '/practice/$token': {
       id: '/practice/$token'
       path: '/practice/$token'
@@ -1005,6 +1106,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCaseSubjectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/meridian/explain': {
+      id: '/api/meridian/explain'
+      path: '/api/meridian/explain'
+      fullPath: '/api/meridian/explain'
+      preLoaderRoute: typeof ApiMeridianExplainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/meridian/feedback': {
+      id: '/api/meridian/feedback'
+      path: '/api/meridian/feedback'
+      fullPath: '/api/meridian/feedback'
+      preLoaderRoute: typeof ApiMeridianFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/read/$token': {
       id: '/api/read/$token'
       path: '/api/read/$token'
@@ -1015,6 +1130,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface MeridianRouteChildren {
+  MeridianConceptsRoute: typeof MeridianConceptsRoute
+  MeridianReadRoute: typeof MeridianReadRoute
+  MeridianIndexRoute: typeof MeridianIndexRoute
+}
+
+const MeridianRouteChildren: MeridianRouteChildren = {
+  MeridianConceptsRoute: MeridianConceptsRoute,
+  MeridianReadRoute: MeridianReadRoute,
+  MeridianIndexRoute: MeridianIndexRoute,
+}
+
+const MeridianRouteWithChildren = MeridianRoute._addFileChildren(
+  MeridianRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalystRoute: AnalystRoute,
@@ -1023,6 +1154,7 @@ const rootRouteChildren: RootRouteChildren = {
   DigestRoute: DigestRoute,
   LandingRoute: LandingRoute,
   LoginRoute: LoginRoute,
+  MeridianRoute: MeridianRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   QuestionsRoute: QuestionsRoute,
@@ -1064,6 +1196,8 @@ const rootRouteChildren: RootRouteChildren = {
   QuestionIdRoute: QuestionIdRoute,
   ReadTokenRoute: ReadTokenRoute,
   ApiCaseSubjectRoute: ApiCaseSubjectRoute,
+  ApiMeridianExplainRoute: ApiMeridianExplainRoute,
+  ApiMeridianFeedbackRoute: ApiMeridianFeedbackRoute,
   ApiReadTokenRoute: ApiReadTokenRoute,
 }
 export const routeTree = rootRouteImport
