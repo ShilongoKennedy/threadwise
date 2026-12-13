@@ -23,10 +23,16 @@ export const Route = createFileRoute("/api/meridian/explain")({
             return json({ ok: true, map }, 200);
           } catch (firstError) {
             // Long PDFs can produce a response that is still too large for the
-            // structured-output pass. Retry the core of the text with less to cover.
+            // structured-output pass. Retry with progressively less text.
             console.warn("[meridian/explain] first pass failed, retrying shorter:", firstError);
-            const map = await explainDocument(text.slice(0, 8_000));
-            return json({ ok: true, map }, 200);
+            try {
+              const map = await explainDocument(text.slice(0, 8_000));
+              return json({ ok: true, map }, 200);
+            } catch (secondError) {
+              console.warn("[meridian/explain] second pass failed, retrying core:", secondError);
+              const map = await explainDocument(text.slice(0, 5_000));
+              return json({ ok: true, map }, 200);
+            }
           }
         } catch (error) {
           console.error("[meridian/explain] failed:", error);
