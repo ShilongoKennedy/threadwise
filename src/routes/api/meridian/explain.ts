@@ -18,8 +18,16 @@ export const Route = createFileRoute("/api/meridian/explain")({
         if (text.length > 14_000) return json({ error: "Keep the text under 14,000 characters for this first pass." }, 400);
         try {
           const { explainDocument } = await import("@/lib/meridian/explain");
-          const map = await explainDocument(text);
-          return json({ ok: true, map }, 200);
+          try {
+            const map = await explainDocument(text);
+            return json({ ok: true, map }, 200);
+          } catch (firstError) {
+            // Long PDFs can produce a response that is still too large for the
+            // structured-output pass. Retry the core of the text with less to cover.
+            console.warn("[meridian/explain] first pass failed, retrying shorter:", firstError);
+            const map = await explainDocument(text.slice(0, 8_000));
+            return json({ ok: true, map }, 200);
+          }
         } catch (error) {
           console.error("[meridian/explain] failed:", error);
           return json({ error: "The reading map could not be built. Try a shorter excerpt." }, 502);
