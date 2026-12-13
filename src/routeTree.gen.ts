@@ -61,6 +61,7 @@ import { Route as PracticeTokenRouteImport } from './routes/practice.$token'
 import { Route as QuestionIdRouteImport } from './routes/question.$id'
 import { Route as ReadTokenRouteImport } from './routes/read.$token'
 import { Route as ApiCaseSubjectRouteImport } from './routes/api/case.$subject'
+import { Route as ApiExchangeGuideRouteImport } from './routes/api/exchange/guide'
 import { Route as ApiMeridianExplainRouteImport } from './routes/api/meridian/explain'
 import { Route as ApiMeridianFeedbackRouteImport } from './routes/api/meridian/feedback'
 import { Route as ApiReadTokenRouteImport } from './routes/api/read.$token'
@@ -325,6 +326,11 @@ const ApiCaseSubjectRoute = ApiCaseSubjectRouteImport.update({
   path: '/api/case/$subject',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExchangeGuideRoute = ApiExchangeGuideRouteImport.update({
+  id: '/api/exchange/guide',
+  path: '/api/exchange/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMeridianExplainRoute = ApiMeridianExplainRouteImport.update({
   id: '/api/meridian/explain',
   path: '/api/meridian/explain',
@@ -394,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/read/$token': typeof ReadTokenRoute
   '/exchange/': typeof ExchangeIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
+  '/api/exchange/guide': typeof ApiExchangeGuideRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -450,6 +457,7 @@ export interface FileRoutesByTo {
   '/read/$token': typeof ReadTokenRoute
   '/exchange': typeof ExchangeIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
+  '/api/exchange/guide': typeof ApiExchangeGuideRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -508,6 +516,7 @@ export interface FileRoutesById {
   '/read/$token': typeof ReadTokenRoute
   '/exchange/': typeof ExchangeIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
+  '/api/exchange/guide': typeof ApiExchangeGuideRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -567,6 +576,7 @@ export interface FileRouteTypes {
     | '/read/$token'
     | '/exchange/'
     | '/api/case/$subject'
+    | '/api/exchange/guide'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -623,6 +633,7 @@ export interface FileRouteTypes {
     | '/read/$token'
     | '/exchange'
     | '/api/case/$subject'
+    | '/api/exchange/guide'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -680,6 +691,7 @@ export interface FileRouteTypes {
     | '/read/$token'
     | '/exchange/'
     | '/api/case/$subject'
+    | '/api/exchange/guide'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -735,6 +747,7 @@ export interface RootRouteChildren {
   QuestionIdRoute: typeof QuestionIdRoute
   ReadTokenRoute: typeof ReadTokenRoute
   ApiCaseSubjectRoute: typeof ApiCaseSubjectRoute
+  ApiExchangeGuideRoute: typeof ApiExchangeGuideRoute
   ApiMeridianExplainRoute: typeof ApiMeridianExplainRoute
   ApiMeridianFeedbackRoute: typeof ApiMeridianFeedbackRoute
   ApiReadTokenRoute: typeof ApiReadTokenRoute
@@ -1106,6 +1119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCaseSubjectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/exchange/guide': {
+      id: '/api/exchange/guide'
+      path: '/api/exchange/guide'
+      fullPath: '/api/exchange/guide'
+      preLoaderRoute: typeof ApiExchangeGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/meridian/explain': {
       id: '/api/meridian/explain'
       path: '/api/meridian/explain'
@@ -1196,6 +1216,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuestionIdRoute: QuestionIdRoute,
   ReadTokenRoute: ReadTokenRoute,
   ApiCaseSubjectRoute: ApiCaseSubjectRoute,
+  ApiExchangeGuideRoute: ApiExchangeGuideRoute,
   ApiMeridianExplainRoute: ApiMeridianExplainRoute,
   ApiMeridianFeedbackRoute: ApiMeridianFeedbackRoute,
   ApiReadTokenRoute: ApiReadTokenRoute,

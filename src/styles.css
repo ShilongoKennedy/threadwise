@@ -10586,3 +10586,141 @@ html[data-surface="paper"] .anatomy-report {
   .xatlas-index { grid-template-columns: 1fr; }
   .xatlas-track { margin-bottom: 14px; }
 }
+
+/* Exchange / guided close reading --------------------------------------- */
+.xguide-page {
+  --xg-field: #173bff;
+  --xg-chalk: #f1f3ef;
+  --xg-ink: #101820;
+  --xg-red: #e84331;
+  --xg-rule: rgba(16,24,32,0.18);
+  min-height: calc(100dvh - 127px);
+  background: var(--xg-chalk);
+  color: var(--xg-ink);
+  font-family: "Meridian Archivo", sans-serif;
+}
+.xguide-page ::selection { background: var(--xg-red); color: var(--xg-chalk); }
+.xguide-page a { color: inherit; text-decoration: none; }
+.xguide-page button, .xguide-page textarea, .xguide-page input { font: inherit; }
+.xguide-page button { cursor: pointer; }
+.xguide-page :focus-visible { outline: 2px solid var(--xg-red); outline-offset: 4px; }
+.xguide-kicker { margin: 0 0 13px; font-family: "Meridian Literata", serif; font-size: 14px; font-style: italic; line-height: 1.4; color: #5a6570; }
+.xguide-primary { min-height: 43px; border: 1px solid var(--xg-red); border-radius: 0; background: var(--xg-red); padding: 0 16px; font-family: "Meridian Archivo", sans-serif; font-size: 12px; font-weight: 600; color: var(--xg-chalk) !important; }
+.xguide-primary:hover { background: #cf3424; border-color: #cf3424; }
+.xguide-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.xguide-entry { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); min-height: calc(100dvh - 127px); }
+.xguide-entry__copy { background: var(--xg-field); color: var(--xg-chalk); padding: 50px 4vw; }
+.xguide-entry__copy .xguide-kicker { color: rgba(241,243,239,0.62); }
+.xguide-entry__copy h1 { max-width: 11ch; margin: 0; font-family: "Meridian Archivo", sans-serif; font-size: clamp(45px, 5.4vw, 80px); font-weight: 700; line-height: 0.94; letter-spacing: -0.055em; text-wrap: balance; }
+.xguide-lede { max-width: 43ch; margin: 24px 0 0; font-family: "Meridian Literata", serif; font-size: 17px; line-height: 1.6; color: rgba(241,243,239,0.86); }
+.xguide-note { max-width: 42ch; margin: 23px 0 0; border-top: 1px solid rgba(241,243,239,0.26); padding-top: 16px; font-family: "Meridian Literata", serif; font-size: 13px; font-style: italic; line-height: 1.55; color: rgba(241,243,239,0.58); }
+.xguide-entry__form { background: var(--xg-chalk); padding: 50px 4.5vw; }
+.xguide-field { display: block; }
+.xguide-field > span { display: block; margin-bottom: 7px; font-family: "IBM Plex Mono", monospace; font-size: 10px; color: #5a6570; }
+.xguide-field textarea { display: block; width: 100%; min-height: 275px; resize: vertical; border: 0; border-bottom: 1px solid var(--xg-ink); border-radius: 0; background: transparent; padding: 8px 0; font-family: "Meridian Literata", serif; font-size: 15px; line-height: 1.65; color: var(--xg-ink); caret-color: var(--xg-red); }
+.xguide-field textarea::placeholder { color: rgba(16,24,32,0.4); }
+.xguide-field textarea:focus { outline: 0; border-bottom-color: var(--xg-red); }
+.xguide-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 13px 20px; margin-top: 16px; }
+.xguide-controls button { min-height: 43px; border: 1px solid var(--xg-red); border-radius: 0; background: var(--xg-red); padding: 0 16px; font-family: "Meridian Archivo", sans-serif; font-size: 12px; font-weight: 600; color: var(--xg-chalk) !important; }
+.xguide-controls button:hover { background: #cf3424; border-color: #cf3424; }
+.xguide-controls button:disabled { opacity: 0.4; cursor: not-allowed; }
+.xguide-upload { position: relative; display: inline-block; border-bottom: 1px solid var(--xg-ink); padding-bottom: 3px; font-family: "Meridian Archivo", sans-serif; font-size: 12px; color: var(--xg-ink); cursor: pointer; }
+.xguide-upload:hover { color: var(--xg-red); border-bottom-color: var(--xg-red); }
+.xguide-upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.xguide-count { margin: 13px 0 0; font-family: "IBM Plex Mono", monospace; font-size: 9px; color: #6b7780; }
+.xguide-error { margin: 14px 0 0; border-top: 1px solid var(--xg-red); padding-top: 8px; font-family: "Meridian Literata", serif; font-size: 13px; line-height: 1.5; color: var(--xg-red); }
+.xguide-busy { margin: 22px 0 0; font-family: "IBM Plex Mono", monospace; font-size: 10px; line-height: 1.5; color: #5a6570; }
+.xguide-entry__promise { grid-column: 1 / -1; display: grid; grid-template-columns: 220px minmax(0, 1fr) 220px; gap: 30px; border-top: 1px solid var(--xg-rule); padding: 24px 4vw 30px; background: var(--xg-chalk); }
+.xguide-entry__promise ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+.xguide-entry__promise li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--xg-rule); padding: 8px 0; font-family: "Meridian Literata", serif; font-size: 13px; line-height: 1.45; }
+.xguide-entry__promise li span { font-family: "IBM Plex Mono", monospace; font-size: 9px; color: #6b7780; padding-top: 2px; }
+.xguide-entry__promise > p:last-child { margin: 0; font-family: "Meridian Literata", serif; font-size: 12px; font-style: italic; line-height: 1.55; color: #5a6570; }
+
+.xguide-reading { display: grid; grid-template-columns: 310px minmax(0, 1fr); min-height: calc(100dvh - 127px); }
+.xguide-rail { background: var(--xg-field); color: var(--xg-chalk); padding: 36px 28px 50px; }
+.xguide-rail .xguide-kicker { color: rgba(241,243,239,0.58); }
+.xguide-rail h1 { margin: 0; max-width: 14ch; font-family: "Meridian Literata", serif; font-size: 27px; font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
+.xguide-kind { margin: 11px 0 0; font-family: "IBM Plex Mono", monospace; font-size: 9px; line-height: 1.5; color: rgba(241,243,239,0.5); }
+.xguide-passage-list { margin: 32px 0 0; padding: 0; list-style: none; border-top: 1px solid rgba(241,243,239,0.24); }
+.xguide-passage-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 7px; border-bottom: 1px solid rgba(241,243,239,0.16); padding: 9px 0; font-family: "Meridian Literata", serif; font-size: 13px; line-height: 1.25; color: rgba(241,243,239,0.44); }
+.xguide-passage-list li span:first-child { font-family: "IBM Plex Mono", monospace; font-size: 8px; padding-top: 3px; }
+.xguide-passage-list li.is-current { color: var(--xg-chalk); box-shadow: inset 2px 0 0 var(--xg-red); padding-left: 8px; }
+.xguide-passage-list li.is-done { color: rgba(241,243,239,0.7); }
+.xguide-original { margin-top: 29px; border-top: 1px solid rgba(241,243,239,0.22); padding-top: 12px; }
+.xguide-original summary { font-family: "IBM Plex Mono", monospace; font-size: 9px; line-height: 1.4; color: rgba(241,243,239,0.62); cursor: pointer; }
+.xguide-original > div { max-height: 42vh; overflow-y: auto; margin-top: 10px; padding-right: 7px; }
+.xguide-original p { margin: 0 0 0.85em; font-family: "Meridian Literata", serif; font-size: 11px; line-height: 1.55; color: rgba(241,243,239,0.6); }
+
+.xguide-passage { background: var(--xg-chalk); padding: 40px 5vw 65px; max-width: 980px; }
+.xguide-progress { margin: 0 0 25px; font-family: "IBM Plex Mono", monospace; font-size: 10px; color: #5a6570; }
+.xguide-passage blockquote { max-width: 24ch; margin: 0; font-family: "Meridian Literata", serif; font-size: clamp(27px, 3.1vw, 43px); font-weight: 500; line-height: 1.3; letter-spacing: -0.035em; text-wrap: pretty; }
+.xguide-passage__label { margin: 16px 0 0; font-family: "Meridian Archivo", sans-serif; font-size: 11px; font-weight: 600; color: #5a6570; }
+.xguide-question { margin-top: 42px; border-top: 1px solid var(--xg-rule); padding-top: 21px; max-width: 640px; }
+.xguide-question h2 { margin: 0; font-family: "Meridian Literata", serif; font-size: clamp(23px, 2.4vw, 31px); font-weight: 500; line-height: 1.15; letter-spacing: -0.03em; }
+.xguide-question .xguide-field { margin-top: 18px; }
+.xguide-question .xguide-field textarea { min-height: 100px; }
+.xguide-question > button { margin-top: 14px; }
+.xguide-reveal { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 34px; margin-top: 30px; border-top: 1px solid var(--xg-red); padding-top: 18px; max-width: 720px; }
+.xguide-reveal > div p:last-child { margin: 0; font-family: "Meridian Literata", serif; font-size: 15px; line-height: 1.65; color: #2d3a42; }
+.xguide-reveal .xguide-kicker { margin-bottom: 7px; color: var(--xg-red); }
+.xguide-concept { grid-column: 1 / -1; margin: 0; border-top: 1px solid var(--xg-rule); padding-top: 10px; font-family: "IBM Plex Mono", monospace; font-size: 10px; line-height: 1.5; color: #5a6570; }
+.xguide-reveal > button { grid-column: 1 / -1; justify-self: start; }
+
+.xguide-complete { max-width: 930px; margin: 0 auto; padding: 50px 5vw 80px; }
+.xguide-complete > h1 { margin: 0; max-width: 18ch; font-family: "Meridian Literata", serif; font-size: clamp(38px, 5.3vw, 68px); font-weight: 500; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+.xguide-complete__overview { max-width: 64ch; margin: 21px 0 0; font-family: "Meridian Literata", serif; font-size: 16px; line-height: 1.7; color: #4b585f; }
+.xguide-synthesis { margin-top: 42px; border-top: 1px solid var(--xg-rule); padding-top: 21px; }
+.xguide-synthesis ol { margin: 0; padding: 0; list-style: none; }
+.xguide-synthesis li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; border-bottom: 1px solid var(--xg-rule); padding: 13px 0; }
+.xguide-synthesis li > span { font-family: "Meridian Archivo", sans-serif; font-size: 11px; font-weight: 600; line-height: 1.4; color: #5a6570; }
+.xguide-synthesis li > p { margin: 0; font-family: "Meridian Literata", serif; font-size: 16px; line-height: 1.55; }
+.xguide-answers { margin-top: 38px; border-top: 1px solid var(--xg-rule); padding-top: 20px; }
+.xguide-answers > div { border-bottom: 1px solid var(--xg-rule); padding: 13px 0; }
+.xguide-answers h2 { margin: 0; font-family: "Meridian Literata", serif; font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
+.xguide-answers__question { margin: 5px 0 0; font-family: "Meridian Literata", serif; font-size: 13px; font-style: italic; line-height: 1.5; color: #5a6570; }
+.xguide-answers > div > p:last-child { margin: 7px 0 0; font-family: "Meridian Literata", serif; font-size: 15px; line-height: 1.6; }
+.xguide-carry { max-width: 62ch; margin: 34px 0 0; border-top: 1px solid var(--xg-red); padding-top: 15px; font-family: "Meridian Literata", serif; font-size: 16px; font-style: italic; line-height: 1.6; }
+.xguide-complete__actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 18px 28px; margin-top: 28px; }
+.xguide-complete__actions button { border: 0; border-bottom: 1px solid var(--xg-ink); border-radius: 0; background: transparent; padding: 0 0 3px; font-family: "Meridian Archivo", sans-serif; font-size: 12px; font-weight: 500; color: var(--xg-ink) !important; }
+.xguide-complete__actions button:hover { color: var(--xg-red) !important; border-bottom-color: var(--xg-red); }
+.xguide-complete__actions a { border-bottom: 1px solid var(--xg-ink); padding-bottom: 3px; font-size: 12px; font-weight: 500; }
+
+@media (max-width: 900px) {
+  .xguide-entry { display: block; min-height: 0; }
+  .xguide-entry__copy, .xguide-entry__form { padding: 30px 20px 38px; }
+  .xguide-entry__copy h1 { font-size: clamp(40px, 10.5vw, 58px); }
+  .xguide-entry__promise { display: block; padding: 22px 20px 28px; }
+  .xguide-entry__promise ol { margin: 10px 0 17px; grid-template-columns: 1fr; }
+  .xguide-reading { display: block; min-height: 0; }
+  .xguide-rail { padding: 28px 20px 26px; }
+  .xguide-rail h1 { max-width: 22ch; }
+  .xguide-passage-list { display: none; }
+  .xguide-original { margin-top: 15px; }
+  .xguide-passage { padding: 28px 20px 55px; }
+  .xguide-passage blockquote { font-size: clamp(25px, 7vw, 36px); }
+  .xguide-reveal { grid-template-columns: 1fr; gap: 17px; }
+  .xguide-reveal > * { grid-column: 1; }
+  .xguide-complete { padding: 32px 20px 55px; }
+  .xguide-synthesis li { grid-template-columns: 1fr; gap: 3px; }
+}
+
+/* The rail title should not become a column of single words. */
+.xguide-rail h1 {
+  font-size: 23px !important;
+  line-height: 1.12 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .xguide-rail h1 { font-size: 25px !important; -webkit-line-clamp: 3; }
+}
+
+.xguide-rail h1 {
+  font-size: 21px !important;
+  line-height: 1.14 !important;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
