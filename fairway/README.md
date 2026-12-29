@@ -1,0 +1,33 @@
+# Namibia → Finland Beef Supply Chain Simulator
+
+Day 1 interactive lab for LUT University Master’s in Supply Management. The web simulator is locked to the verified landed-cost workbook: Direct import versus a Rotterdam hub, Incoterms 2020, cold-chain delay, volume break-even, and three trading seats.
+
+This copy is the Fairway sub-app inside Threadwise. Threadwise builds it to
+`public/fairway` and serves it at `/fairway`; Mission 01 adds Producer, Buyer and
+Intermediary seats with local guest progress. The standalone instructions below
+still work for model and visual work.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Verify the model
+
+```bash
+npm run verify:model
+npm run build
+```
+
+See `HANDOFF.md` for the voyage architecture, workbook lock, licences, and remaining gaps.
+
+Fresh Namibian beef is temporarily suspended under Regulation (EU) 2026/2238. The lab models normal EU–SADC EPA trade economics.

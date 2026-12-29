@@ -1,0 +1,158 @@
+import { generateText } from "ai";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("ai", () => ({ generateText: vi.fn() }));
+
+vi.mock("@/lib/threadwise/ai/ai-providers.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/threadwise/ai/ai-providers.server")>();
+  return { ...actual, getModel: vi.fn(() => ({ modelId: "test-model" })) };
+});
+
+import { FIRST_MISSION } from "../../../fairway/src/missions";
+import { handleFairwayCoach, handleFairwayDebrief } from "./ai.server";
+
+const basePayload = {
+  missionId: FIRST_MISSION.id,
+  specVersion: FIRST_MISSION.version,
+  seat: "buyer",
+  phase: "read",
+  decisions: [
+    {
+      kind: "buyer",
+      phase: "pilot",
+      route: "hub",
+      incoterm: "FOB Walvis Bay",
+      payTerm: "Letter of Credit (LC)",
+      rationale: "The hub consolidates the half-full direct container.",
+      at: 1,
+    },
+  ],
+  mode: "question",
+  question: "Why is the hub cheaper at 12 MT?",
+};
+
+function post(body: unknown) {
+  return new Request("http://localhost/api/fairway/coach", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("Fairway AI endpoints", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns a grounded coach reply and passes the fact pack to the model", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      text: JSON.stringify({
+        answer:
+          "At 12 MT the direct container is half full. Direct lands at €17.40/kg and the hub at €17.39/kg, so the hub is marginally cheaper.",
+        probe: "What would make that one-cent gap irrelevant?",
+        evidenceIds: ["direct-landed", "hub-landed", "direct-fill"],
+        sourceIds: ["workbook-01"],
+      }),
+    } as never);
+
+    const response = await handleFairwayCoach(post(basePayload));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      answer: string;
+      evidenceIds: string[];
+      sourceIds: string[];
+    };
+    expect(body.answer).toContain("hub");
+    expect(body.evidenceIds).toEqual(["direct-landed", "hub-landed", "direct-fill"]);
+    expect(body.sourceIds).toEqual(["workbook-01"]);
+
+    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { prompt?: string } | undefined;
+    expect(call?.prompt).toContain("direct-landed");
+    expect(call?.prompt).toContain("workbook-01");
+  });
+
+  it("returns the safe fallback when the model introduces an unsupported figure", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      text: JSON.stringify({
+        answer: "The freight rate is €9,999, which settles the point.",
+        probe: "",
+        evidenceIds: [],
+        sourceIds: [],
+      }),
+    } as never);
+
+    const response = await handleFairwayCoach(post(basePayload));
+    expect(response.status).toBe(200);
+    const text = await response.text();
+    expect(text).not.toContain("9,999");
+    expect(text).not.toContain("9999");
+    expect(text).toContain("will not invent a figure");
+  });
+
+  it("returns 409 and does not call the model for a stale mission version", async () => {
+    const response = await handleFairwayCoach(post({ ...basePayload, specVersion: "0.0.0-stale" }));
+    expect(response.status).toBe(409);
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for an invalid decision term", async () => {
+    const response = await handleFairwayCoach(
+      post({
+        ...basePayload,
+        decisions: [{ ...basePayload.decisions[0], incoterm: "DAP Helsinki" }],
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
+  it("builds a structured debrief with supplied checks", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      text: JSON.stringify({
+        headline: "You read the volume shift correctly.",
+        summary:
+          "The hub is cheaper at 12 MT and Direct is cheaper at 44 MT because the direct containers fill and the fixed import overhead spreads.",
+        strengths: ["You used the fill-rate mechanism."],
+        gaps: ["Name the risk-transfer point before choosing CIF."],
+        probe: "What would you check before trusting a one-cent gap?",
+        evidenceIds: ["direct-fill", "break-even"],
+        sourceIds: ["workbook-01"],
+      }),
+    } as never);
+
+    const response = await handleFairwayDebrief(
+      new Request("http://localhost/api/fairway/debrief", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...basePayload,
+          mode: undefined,
+          question: undefined,
+          phase: "debrief",
+          decisions: [
+            ...basePayload.decisions,
+            {
+              kind: "buyer",
+              phase: "scale",
+              route: "direct",
+              incoterm: "FOB Walvis Bay",
+              payTerm: "Letter of Credit (LC)",
+              rationale: "At 44 MT the direct containers fill and the fixed overhead spreads.",
+              at: 2,
+            },
+          ],
+          checks: { "cost-44": "b" },
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      headline: string;
+      strengths: string[];
+      sourceIds: string[];
+    };
+    expect(body.headline).toContain("volume");
+    expect(body.strengths).toHaveLength(1);
+    expect(body.sourceIds).toEqual(["workbook-01"]);
+  });
+});

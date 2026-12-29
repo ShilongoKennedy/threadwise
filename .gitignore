@@ -46,5 +46,8 @@ public/WorldLeaders.png
 # Local browser validation profiles
 .chrome-profile-*/
 
+# Fairway is built into Threadwise's public tree
+/public/fairway/
+
 # Local source assets not deployed
 assets-source/

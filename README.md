@@ -29,6 +29,24 @@ DeepSeek chat model. The app calls DeepSeek's OpenAI-compatible
 `https://api.deepseek.com/v1` endpoint from server routes only. 
 Gemini and OpenAI are used for specific multi-model consensus and cross-source tasks.
 
+## Fairway
+
+Fairway is served as a separate static document under `/fairway` from this same
+deployment. It has its own React / Three.js / Vite toolchain under `fairway/` and
+builds into `public/fairway`; the Threadwise React tree never imports it.
+
+```bash
+npm run build:fairway   # verify the workbook lock, then build to public/fairway
+npm run build           # Fairway first, then Threadwise
+npm run dev             # prebuilds Fairway, then serves the normal dev server
+```
+
+Mission 01 is guest-first: progress stays in `localStorage` and no Supabase
+`fairway_*` tables exist yet. The coach uses the existing server-side DeepSeek
+key at `/api/fairway/coach` and `/api/fairway/debrief`. No xAI/Grok calls and no
+new AI account are required. See `fairway/HANDOFF.md` for the mission boundary,
+source pack and remaining accuracy gaps.
+
 ## Google sign-in and cloud sync
 
 Threadwise uses Supabase for accounts and cloud sync. Create a Supabase project,

@@ -1,0 +1,82 @@
+# Fairway handoff
+
+Fairway is a Vite + React + Three.js teaching lab for the Namibia to Finland chilled-beef lane. The Day 1 workbook lane stays locked. Other lanes are planning cases.
+
+## Run
+
+Inside Threadwise, `npm run dev` and `npm run build` build Fairway into
+`public/fairway`; the app is served at `/fairway`. It has its own package pins
+and Vite base, so it never enters Threadwise's React/CSS/Three bundle.
+
+Standalone:
+
+```bash
+npm install
+npm run dev
+```
+
+Build and check the workbook lock:
+
+```bash
+npm run verify:model
+npm run build
+```
+
+The build runs `verify:model` as `prebuild`. `scripts/emit-atlas.mjs` writes
+`public/atlas` first. The standalone dev/preview proxy forwards `/api/fairway`
+to Threadwise (`FAIRWAY_API_ORIGIN`, default `http://127.0.0.1:8080`).
+
+## Mission 01 boundary
+
+- `src/missions/` is the pure mission layer: workbook-safe decision replay,
+  provenance facts, checks, mastery evidence and the mission source pack.
+- `src/pages/Mission.tsx` is the guest-first first mission (Producer, Buyer,
+  Intermediary; 12 MT pilot → 44 MT baseline). Progress is localStorage only.
+- The 3D consequence view reuses the existing spatial voyage at the chosen route
+  and volume; it does not add a second three.js scene.
+- `/api/fairway/coach` and `/api/fairway/debrief` live in Threadwise, not here.
+  They replay the decision log through this workbook engine. They use the
+  existing DeepSeek key and do not add xAI/Grok calls or new AI accounts.
+- No `fairway_*` Supabase tables are created for Mission 01.
+
+## Architecture
+
+- `src/App.tsx` holds the lane, the workbook lock, and the rooms.
+- `src/pages/Home.tsx` is the scroll voyage. The left panel reads the same cost clock as the globe.
+- `src/spatial/SpatialVoyage.tsx` is the 3D voyage: globe, follow cameras, HUD callout, and landed-cost ledger.
+- `src/spatial/detailPatch.ts` streams close-range Sentinel-2 tiles, applies the restrained grade, and drapes Namibia and Baltic relief.
+- `src/spatial/lanePath.ts` builds the lane. The inland truck follows `B2_WINDHOEK_WALVIS`.
+- `src/spatial/road.ts` draws the B2 as a thin asphalt ribbon with a shoulder.
+- `src/spatial/fleet.ts` loads the ship, feeder, aircraft, tractor, and reefer trailer, plus wake, contrail, and dust.
+- `src/model.ts` is the landed-cost model. `scripts/verify-model.ts` checks it against the workbook.
+- `src/pages/Method.tsx` records the cost method and the imagery and model credits.
+
+## Workbook lock
+
+Namibia chilled beef to Helsinki by sea, via Rotterdam:
+
+- Direct €16.01/kg
+- Rotterdam hub €17.39/kg
+- Break-even 12.1 MT
+
+`npm run verify:model` must keep those figures. Do not retune the workbook constants to chase a screenshot. The original XLSX/CSV workbook was not present in the source repository; the lock is the constants plus the verifier.
+
+The left story panel, the spatial callout, and the ledger running total use `costProgress(storyProgress(...))` so they stay on the same stage and euro figure.
+
+## Licences and credits
+
+- Close imagery: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2020. The 2020 viewing tiles are CC BY-NC-SA 4.0 and are used here for this non-commercial teaching project. Credit stays on the map and on Method.
+- Globe: NASA Blue Marble Next Generation, NASA Black Marble, GEBCO elevation and bathymetry, NASA cloud composite. Public domain; NASA asks for credit.
+- Relief: Mapzen / AWS Terrain Tiles for the Namibian escarpment and the Baltic coast.
+- B2 alignment: OpenStreetMap, © OpenStreetMap contributors.
+- Borders: Natural Earth.
+- Fleet models: Mint CC0 container ship, freighter, cargo aircraft, tractor, and refrigerated trailer. Credit is not required; Method names them.
+
+## Remaining gaps
+
+- Vehicles are larger and the follow cameras are lower, but they still sit a little under a fifth to a quarter of frame height.
+- The dust trail behind the truck is faint.
+- Vuosaari harbour is on the arrival path, but the Baltic frame still reads as dark archipelago water more than a readable harbour.
+- The feeder wake is softer and shorter than the old bright strip, and it can still read as a thin trail.
+- Air ground is less yellow than before, and the horizon is in frame, but the desert grade is still warm.
+- Namibia close imagery is quieter than the old neon orange; some dune colour is now a little grey.

@@ -76,3 +76,21 @@ rewriting shared history breaks its sync.
 - `/app` opens the workspace; the single bar shows breadcrumb, sync dot, account, `···`, layout menu, search and the brief.
 - The dock opens Studio, Calendar and the workspace-controls toggle.
 - `/digest` shows filed vs settled and a hit rate.
+- `/fairway` and `/fairway/` serve the isolated Fairway document; `/fairway/#/mission` opens Mission 01.
+- `/api/fairway/coach` answers `405` to `GET` and `400` to an empty `POST` (expect it to need the existing `DEEPSEEK_API_KEY` only for a valid request).
+
+## 6. Fairway sub-app
+
+`npm run build` now runs `npm run build:fairway` first. That installs Fairway's
+own toolchain if absent, runs the locked-model verifier, and writes
+`public/fairway`. The existing Vercel project serves `public/` and the new API
+routes under `/api/fairway/*`. Do not create a separate Vercel project or domain.
+Use Node 22.12 or newer: the Fairway verifier runs TypeScript with Node's
+`--experimental-strip-types` flag.
+
+- If the Vercel project has a custom Build Command, it must run `npm run build`
+  (or at least `npm run build:fairway && <the existing build>`).
+- No new environment variables or Supabase migrations are required for Mission 01.
+- Progress is guest-first in localStorage. No `fairway_*` tables exist yet.
+- The new API routes use the existing DeepSeek key, rate limits and optional
+  Supabase bearer auth; no xAI/Grok account or key is involved.

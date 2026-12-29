@@ -15,6 +15,7 @@ import { Route as AnatomyRouteImport } from './routes/anatomy'
 import { Route as CasesRouteImport } from './routes/cases'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as ExchangeRouteImport } from './routes/exchange'
+import { Route as FairwayRouteImport } from './routes/fairway'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -62,6 +63,8 @@ import { Route as QuestionIdRouteImport } from './routes/question.$id'
 import { Route as ReadTokenRouteImport } from './routes/read.$token'
 import { Route as ApiCaseSubjectRouteImport } from './routes/api/case.$subject'
 import { Route as ApiExchangeGuideRouteImport } from './routes/api/exchange/guide'
+import { Route as ApiFairwayCoachRouteImport } from './routes/api/fairway/coach'
+import { Route as ApiFairwayDebriefRouteImport } from './routes/api/fairway/debrief'
 import { Route as ApiMeridianExplainRouteImport } from './routes/api/meridian/explain'
 import { Route as ApiMeridianFeedbackRouteImport } from './routes/api/meridian/feedback'
 import { Route as ApiReadTokenRouteImport } from './routes/api/read.$token'
@@ -94,6 +97,11 @@ const DigestRoute = DigestRouteImport.update({
 const ExchangeRoute = ExchangeRouteImport.update({
   id: '/exchange',
   path: '/exchange',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FairwayRoute = FairwayRouteImport.update({
+  id: '/fairway',
+  path: '/fairway',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LandingRoute = LandingRouteImport.update({
@@ -331,6 +339,16 @@ const ApiExchangeGuideRoute = ApiExchangeGuideRouteImport.update({
   path: '/api/exchange/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFairwayCoachRoute = ApiFairwayCoachRouteImport.update({
+  id: '/api/fairway/coach',
+  path: '/api/fairway/coach',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFairwayDebriefRoute = ApiFairwayDebriefRouteImport.update({
+  id: '/api/fairway/debrief',
+  path: '/api/fairway/debrief',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMeridianExplainRoute = ApiMeridianExplainRouteImport.update({
   id: '/api/meridian/explain',
   path: '/api/meridian/explain',
@@ -354,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/cases': typeof CasesRoute
   '/digest': typeof DigestRoute
   '/exchange': typeof ExchangeRouteWithChildren
+  '/fairway': typeof FairwayRoute
   '/landing': typeof LandingRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
@@ -401,6 +420,8 @@ export interface FileRoutesByFullPath {
   '/exchange/': typeof ExchangeIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
   '/api/exchange/guide': typeof ApiExchangeGuideRoute
+  '/api/fairway/coach': typeof ApiFairwayCoachRoute
+  '/api/fairway/debrief': typeof ApiFairwayDebriefRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -411,6 +432,7 @@ export interface FileRoutesByTo {
   '/anatomy': typeof AnatomyRoute
   '/cases': typeof CasesRoute
   '/digest': typeof DigestRoute
+  '/fairway': typeof FairwayRoute
   '/landing': typeof LandingRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
@@ -458,6 +480,8 @@ export interface FileRoutesByTo {
   '/exchange': typeof ExchangeIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
   '/api/exchange/guide': typeof ApiExchangeGuideRoute
+  '/api/fairway/coach': typeof ApiFairwayCoachRoute
+  '/api/fairway/debrief': typeof ApiFairwayDebriefRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -470,6 +494,7 @@ export interface FileRoutesById {
   '/cases': typeof CasesRoute
   '/digest': typeof DigestRoute
   '/exchange': typeof ExchangeRouteWithChildren
+  '/fairway': typeof FairwayRoute
   '/landing': typeof LandingRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
@@ -517,6 +542,8 @@ export interface FileRoutesById {
   '/exchange/': typeof ExchangeIndexRoute
   '/api/case/$subject': typeof ApiCaseSubjectRoute
   '/api/exchange/guide': typeof ApiExchangeGuideRoute
+  '/api/fairway/coach': typeof ApiFairwayCoachRoute
+  '/api/fairway/debrief': typeof ApiFairwayDebriefRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -530,6 +557,7 @@ export interface FileRouteTypes {
     | '/cases'
     | '/digest'
     | '/exchange'
+    | '/fairway'
     | '/landing'
     | '/login'
     | '/privacy'
@@ -577,6 +605,8 @@ export interface FileRouteTypes {
     | '/exchange/'
     | '/api/case/$subject'
     | '/api/exchange/guide'
+    | '/api/fairway/coach'
+    | '/api/fairway/debrief'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -587,6 +617,7 @@ export interface FileRouteTypes {
     | '/anatomy'
     | '/cases'
     | '/digest'
+    | '/fairway'
     | '/landing'
     | '/login'
     | '/privacy'
@@ -634,6 +665,8 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/api/case/$subject'
     | '/api/exchange/guide'
+    | '/api/fairway/coach'
+    | '/api/fairway/debrief'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -645,6 +678,7 @@ export interface FileRouteTypes {
     | '/cases'
     | '/digest'
     | '/exchange'
+    | '/fairway'
     | '/landing'
     | '/login'
     | '/privacy'
@@ -692,6 +726,8 @@ export interface FileRouteTypes {
     | '/exchange/'
     | '/api/case/$subject'
     | '/api/exchange/guide'
+    | '/api/fairway/coach'
+    | '/api/fairway/debrief'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -704,6 +740,7 @@ export interface RootRouteChildren {
   CasesRoute: typeof CasesRoute
   DigestRoute: typeof DigestRoute
   ExchangeRoute: typeof ExchangeRouteWithChildren
+  FairwayRoute: typeof FairwayRoute
   LandingRoute: typeof LandingRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -748,6 +785,8 @@ export interface RootRouteChildren {
   ReadTokenRoute: typeof ReadTokenRoute
   ApiCaseSubjectRoute: typeof ApiCaseSubjectRoute
   ApiExchangeGuideRoute: typeof ApiExchangeGuideRoute
+  ApiFairwayCoachRoute: typeof ApiFairwayCoachRoute
+  ApiFairwayDebriefRoute: typeof ApiFairwayDebriefRoute
   ApiMeridianExplainRoute: typeof ApiMeridianExplainRoute
   ApiMeridianFeedbackRoute: typeof ApiMeridianFeedbackRoute
   ApiReadTokenRoute: typeof ApiReadTokenRoute
@@ -795,6 +834,13 @@ declare module '@tanstack/react-router' {
       path: '/exchange'
       fullPath: '/exchange'
       preLoaderRoute: typeof ExchangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fairway': {
+      id: '/fairway'
+      path: '/fairway'
+      fullPath: '/fairway'
+      preLoaderRoute: typeof FairwayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/landing': {
@@ -1126,6 +1172,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExchangeGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/fairway/coach': {
+      id: '/api/fairway/coach'
+      path: '/api/fairway/coach'
+      fullPath: '/api/fairway/coach'
+      preLoaderRoute: typeof ApiFairwayCoachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/fairway/debrief': {
+      id: '/api/fairway/debrief'
+      path: '/api/fairway/debrief'
+      fullPath: '/api/fairway/debrief'
+      preLoaderRoute: typeof ApiFairwayDebriefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/meridian/explain': {
       id: '/api/meridian/explain'
       path: '/api/meridian/explain'
@@ -1173,6 +1233,7 @@ const rootRouteChildren: RootRouteChildren = {
   CasesRoute: CasesRoute,
   DigestRoute: DigestRoute,
   ExchangeRoute: ExchangeRouteWithChildren,
+  FairwayRoute: FairwayRoute,
   LandingRoute: LandingRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
@@ -1217,6 +1278,8 @@ const rootRouteChildren: RootRouteChildren = {
   ReadTokenRoute: ReadTokenRoute,
   ApiCaseSubjectRoute: ApiCaseSubjectRoute,
   ApiExchangeGuideRoute: ApiExchangeGuideRoute,
+  ApiFairwayCoachRoute: ApiFairwayCoachRoute,
+  ApiFairwayDebriefRoute: ApiFairwayDebriefRoute,
   ApiMeridianExplainRoute: ApiMeridianExplainRoute,
   ApiMeridianFeedbackRoute: ApiMeridianFeedbackRoute,
   ApiReadTokenRoute: ApiReadTokenRoute,
