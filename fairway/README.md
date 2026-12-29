@@ -3,9 +3,10 @@
 Day 1 interactive lab for LUT University Master’s in Supply Management. The web simulator is locked to the verified landed-cost workbook: Direct import versus a Rotterdam hub, Incoterms 2020, cold-chain delay, volume break-even, and three trading seats.
 
 This copy is the Fairway sub-app inside Threadwise. Threadwise builds it to
-`public/fairway` and serves it at `/fairway`; Mission 01 adds Producer, Buyer and
-Intermediary seats with local guest progress. The standalone instructions below
-still work for model and visual work.
+`public/fairway` and serves it at `/fairway`; Mission 01 opens on a seat-first
+landing and plays Producer, Buyer and Intermediary seats in a 3D control room
+with local guest progress. The editorial workbook story is at `/fairway/#/lane`.
+The standalone instructions below still work for model and visual work.
 
 ## Run locally
 

@@ -41,6 +41,11 @@ npm run build           # Fairway first, then Threadwise
 npm run dev             # prebuilds Fairway, then serves the normal dev server
 ```
 
+The `/fairway` entry is seat-first: a cinematic 3D lane, three chairs and a
+36-minute Mission 01 control room with telemetry, a counterparty inbox, route
+replay, an embedded coach and an evidence debrief. The editorial workbook story
+stays available at `/fairway/#/lane`.
+
 Mission 01 is guest-first: progress stays in `localStorage` and no Supabase
 `fairway_*` tables exist yet. The coach uses the existing server-side DeepSeek
 key at `/api/fairway/coach` and `/api/fairway/debrief`. No xAI/Grok calls and no

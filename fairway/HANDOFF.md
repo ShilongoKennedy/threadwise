@@ -8,6 +8,11 @@ Inside Threadwise, `npm run dev` and `npm run build` build Fairway into
 `public/fairway`; the app is served at `/fairway`. It has its own package pins
 and Vite base, so it never enters Threadwise's React/CSS/Three bundle.
 
+The simulator entry is `#/` — the seat-first landing. Mission 01 plays at
+`#/mission`; the editorial workbook story has moved to `#/lane`. The simulator
+uses its own shell (no editorial mast/footer) while the lane and rooms keep the
+original Fairway mast.
+
 Standalone:
 
 ```bash
@@ -30,10 +35,16 @@ to Threadwise (`FAIRWAY_API_ORIGIN`, default `http://127.0.0.1:8080`).
 
 - `src/missions/` is the pure mission layer: workbook-safe decision replay,
   provenance facts, checks, mastery evidence and the mission source pack.
-- `src/pages/Mission.tsx` is the guest-first first mission (Producer, Buyer,
-  Intermediary; 12 MT pilot → 44 MT baseline). Progress is localStorage only.
-- The 3D consequence view reuses the existing spatial voyage at the chosen route
-  and volume; it does not add a second three.js scene.
+- `src/pages/Landing.tsx` is the seat-first simulator entry: a 3D lane hero,
+  Producer / Buyer / Intermediary chairs, saved-run states and the live
+  regulatory chip. It writes the chosen seat through `src/missions/progress.ts`.
+- `src/pages/Mission.tsx` is the guest-first control room (Producer, Buyer,
+  Intermediary; 12 MT pilot → 44 MT baseline). It has a six-metric role HUD,
+  counterparty inbox, seat ledger, route replay, an embedded coach, a
+  decision dock and a separate evidence debrief. Progress is localStorage only.
+- The 3D first mission stage reuses the existing spatial voyage at the chosen
+  route and volume; it does not add a second three.js scene. When WebGL is
+  unavailable it falls back to the existing 2D corridor map.
 - `/api/fairway/coach` and `/api/fairway/debrief` live in Threadwise, not here.
   They replay the decision log through this workbook engine. They use the
   existing DeepSeek key and do not add xAI/Grok calls or new AI accounts.

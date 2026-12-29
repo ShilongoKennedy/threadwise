@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { MissionState } from '../missions'
-import { VoyageStage } from './VoyageStage'
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { MissionState } from "../missions";
+import { VoyageStage } from "./VoyageStage";
 
 /**
  * The mission consequence view. It reuses Fairway's 3D lane and falls back to
@@ -8,18 +8,37 @@ import { VoyageStage } from './VoyageStage'
  * when volume or contract terms change, because those levers change the cost
  * stack without changing the geographic lane.
  */
-export function MissionVoyage({ state }: { state: MissionState }) {
-  const [reduced, setReduced] = useState(false)
-  const onRoute = useCallback(() => undefined, [])
-  const onVoyage = useCallback(() => undefined, [])
+export function MissionVoyage({
+  state,
+  progress = 1,
+  variant = "mission",
+}: {
+  state: MissionState;
+  progress?: number;
+  variant?: "landing" | "mission";
+}) {
+  const [reduced, setReduced] = useState(false);
+  const placeRef = useRef<((t: number) => void) | null>(null);
+  const onRoute = useCallback(() => undefined, []);
+  const onVoyage = useCallback(
+    (place: (t: number) => void) => {
+      placeRef.current = place;
+      place(progress);
+    },
+    [progress],
+  );
 
   useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReduced(media.matches)
-    sync()
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
-  }, [])
+    placeRef.current?.(progress);
+  }, [progress]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   const sceneKey = [
     state.inputs.annualMt,
@@ -29,19 +48,19 @@ export function MissionVoyage({ state }: { state: MissionState }) {
     state.inputs.delayRisk,
     state.inputs.fxShift,
     state.route,
-  ].join('|')
+  ].join("|");
 
   return (
-    <div className="mission-voyage" key={sceneKey}>
+    <div className={`mission-voyage is-${variant}`} key={sceneKey}>
       <VoyageStage
         sim={state.sim}
         route={state.route}
         onRoute={onRoute}
         incoterm={state.inputs.incoterm}
-        voyage={1}
+        voyage={progress}
         onVoyage={onVoyage}
         reduced={reduced}
       />
     </div>
-  )
+  );
 }

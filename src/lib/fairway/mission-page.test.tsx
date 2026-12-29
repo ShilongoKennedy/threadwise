@@ -18,13 +18,11 @@ describe("Fairway mission page", () => {
   it("moves from seat choice through pilot, scale and debrief", async () => {
     render(<Mission />);
 
-    expect(
-      await screen.findByText("Choose the chair before the volume grows."),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Choose the chair." })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Producer/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Read the chain" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Make the pilot decision" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Issue the pilot order" }));
 
     fireEvent.change(screen.getByLabelText("Why this choice?"), {
       target: {
@@ -46,7 +44,7 @@ describe("Fairway mission page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Go to the debrief" }));
 
     expect(
-      await screen.findByRole("heading", { name: "What did the volume change?" }),
+      await screen.findByRole("heading", { name: /The route flipped/ }),
     ).toBeInTheDocument();
     expect(screen.getByText("Six ideas, no leaderboard.")).toBeInTheDocument();
 
