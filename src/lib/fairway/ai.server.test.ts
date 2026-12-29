@@ -1,7 +1,10 @@
 import { generateText } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("ai", () => ({ generateText: vi.fn() }));
+vi.mock("ai", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("ai")>();
+  return { ...actual, generateText: vi.fn() };
+});
 
 vi.mock("@/lib/threadwise/ai/ai-providers.server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/threadwise/ai/ai-providers.server")>();
@@ -9,7 +12,12 @@ vi.mock("@/lib/threadwise/ai/ai-providers.server", async (importOriginal) => {
 });
 
 import { FIRST_MISSION } from "../../../fairway/src/missions";
-import { handleFairwayCoach, handleFairwayDebrief } from "./ai.server";
+import {
+  coachReplySchema,
+  debriefReplySchema,
+  handleFairwayCoach,
+  handleFairwayDebrief,
+} from "./ai.server";
 
 const basePayload = {
   missionId: FIRST_MISSION.id,
@@ -46,13 +54,13 @@ describe("Fairway AI endpoints", () => {
 
   it("returns a grounded coach reply and passes the fact pack to the model", async () => {
     vi.mocked(generateText).mockResolvedValue({
-      text: JSON.stringify({
+      output: {
         answer:
           "At 12 MT the direct container is half full. Direct lands at €17.40/kg and the hub at €17.39/kg, so the hub is marginally cheaper.",
         probe: "What would make that one-cent gap irrelevant?",
         evidenceIds: ["direct-landed", "hub-landed", "direct-fill"],
         sourceIds: ["workbook-01"],
-      }),
+      },
     } as never);
 
     const response = await handleFairwayCoach(post(basePayload));
@@ -73,12 +81,12 @@ describe("Fairway AI endpoints", () => {
 
   it("returns the safe fallback when the model introduces an unsupported figure", async () => {
     vi.mocked(generateText).mockResolvedValue({
-      text: JSON.stringify({
+      output: {
         answer: "The freight rate is €9,999, which settles the point.",
         probe: "",
         evidenceIds: [],
         sourceIds: [],
-      }),
+      },
     } as never);
 
     const response = await handleFairwayCoach(post(basePayload));
@@ -87,6 +95,35 @@ describe("Fairway AI endpoints", () => {
     expect(text).not.toContain("9,999");
     expect(text).not.toContain("9999");
     expect(text).toContain("will not invent a figure");
+    expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once with stricter numeric instructions and then returns the valid reply", async () => {
+    vi.mocked(generateText)
+      .mockResolvedValueOnce({
+        output: {
+          answer: "The freight rate is €9,999, which settles the point.",
+          probe: "",
+          evidenceIds: [],
+          sourceIds: [],
+        },
+      } as never)
+      .mockResolvedValueOnce({
+        output: {
+          answer: "At 12 MT the direct container is half full, so the hub is cheaper.",
+          probe: "What would make that per-kilo gap irrelevant?",
+          evidenceIds: ["direct-fill", "hub-landed"],
+          sourceIds: ["workbook-01"],
+        },
+      } as never);
+
+    const response = await handleFairwayCoach(post(basePayload));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { answer: string };
+    expect(body.answer).toContain("half full");
+    expect(generateText).toHaveBeenCalledTimes(2);
+    const retry = vi.mocked(generateText).mock.calls[1]?.[0] as { system?: string } | undefined;
+    expect(retry?.system).toContain("unsupported numeric figures");
   });
 
   it("returns 409 and does not call the model for a stale mission version", async () => {
@@ -106,9 +143,30 @@ describe("Fairway AI endpoints", () => {
     expect(generateText).not.toHaveBeenCalled();
   });
 
+  it("accepts a full fact-pack citation list in the reply schemas", () => {
+    const ids = Array.from({ length: 31 }, (_, index) => `fact-${index}`);
+    const coach = coachReplySchema.safeParse({
+      answer: "The hub is cheaper at 12 MT.",
+      probe: "What changes at 44 MT?",
+      evidenceIds: ids,
+      sourceIds: ["workbook-01"],
+    });
+    const debrief = debriefReplySchema.safeParse({
+      headline: "The route flip is justified.",
+      summary: "The direct containers fill at 44 MT.",
+      strengths: [],
+      gaps: [],
+      probe: "What risk remains?",
+      evidenceIds: ids,
+      sourceIds: ["workbook-01"],
+    });
+    expect(coach.success).toBe(true);
+    expect(debrief.success).toBe(true);
+  });
+
   it("builds a structured debrief with supplied checks", async () => {
     vi.mocked(generateText).mockResolvedValue({
-      text: JSON.stringify({
+      output: {
         headline: "You read the volume shift correctly.",
         summary:
           "The hub is cheaper at 12 MT and Direct is cheaper at 44 MT because the direct containers fill and the fixed import overhead spreads.",
@@ -117,7 +175,7 @@ describe("Fairway AI endpoints", () => {
         probe: "What would you check before trusting a one-cent gap?",
         evidenceIds: ["direct-fill", "break-even"],
         sourceIds: ["workbook-01"],
-      }),
+      },
     } as never);
 
     const response = await handleFairwayDebrief(
@@ -154,5 +212,8 @@ describe("Fairway AI endpoints", () => {
     expect(body.headline).toContain("volume");
     expect(body.strengths).toHaveLength(1);
     expect(body.sourceIds).toEqual(["workbook-01"]);
+    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { prompt?: string } | undefined;
+    expect(call?.prompt).toContain("Net 60");
+    expect(call?.prompt).toContain("checkDetails");
   });
 });

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkPractice,
   chooseDrill,
@@ -195,7 +195,15 @@ describe("drill completion", () => {
     { token: "read-b", input: "The court ruled against the finance act.", at: "2026-11-08T10:00:00Z" },
   ];
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-10T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("marks the pinned drill done and records it in history", () => {
     const drill = chooseDrill(

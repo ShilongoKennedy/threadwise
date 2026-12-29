@@ -15,6 +15,15 @@ describe("Fairway numeric guard", () => {
     ).toEqual([]);
   });
 
+  it("treats equivalent numeric formatting as the same figure", () => {
+    expect(
+      unknownNumbers(
+        ["Direct fills 100% and lands at €17.4/kg, a −€0.01/kg gap."],
+        "facts: fill 100.0%; direct 17.40; difference −€0.01",
+      ),
+    ).toEqual([]);
+  });
+
   it("flags an invented figure", () => {
     expect(
       unknownNumbers(

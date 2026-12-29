@@ -1,4 +1,4 @@
-import { generateText } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 import {
   FIRST_MISSION,
@@ -12,28 +12,28 @@ import {
   type MissionRole,
   type MissionState,
 } from "../../../fairway/src/missions";
-import { extractJson, getModel } from "@/lib/threadwise/ai/ai-providers.server";
+import { getModel } from "@/lib/threadwise/ai/ai-providers.server";
 import { clientKey, pruneBuckets, rateLimit } from "@/lib/threadwise/rate-limit";
 import { optionalFairwayUser } from "./auth.server";
 import { unknownNumbers } from "./guard";
 import { fairwayJson } from "./http.server";
 import { coachInputSchema, debriefInputSchema, type CoachInput, type DebriefInput } from "./schema";
 
-const coachReplySchema = z.object({
+export const coachReplySchema = z.object({
   answer: z.string().trim().min(1).max(5_000),
   probe: z.string().trim().max(1_000).default(""),
-  evidenceIds: z.array(z.string()).max(24).default([]),
-  sourceIds: z.array(z.string()).max(24).default([]),
+  evidenceIds: z.array(z.string()).max(100).default([]),
+  sourceIds: z.array(z.string()).max(32).default([]),
 });
 
-const debriefReplySchema = z.object({
+export const debriefReplySchema = z.object({
   headline: z.string().trim().min(1).max(220),
   summary: z.string().trim().min(1).max(5_000),
-  strengths: z.array(z.string().trim().min(1).max(600)).max(8).default([]),
-  gaps: z.array(z.string().trim().min(1).max(600)).max(8).default([]),
+  strengths: z.array(z.string().trim().min(1).max(600)).max(10).default([]),
+  gaps: z.array(z.string().trim().min(1).max(600)).max(10).default([]),
   probe: z.string().trim().max(1_000).default(""),
-  evidenceIds: z.array(z.string()).max(24).default([]),
-  sourceIds: z.array(z.string()).max(24).default([]),
+  evidenceIds: z.array(z.string()).max(100).default([]),
+  sourceIds: z.array(z.string()).max(32).default([]),
 });
 
 const COMMON_RULES = `You are Fairway's supply-chain coach inside a teaching simulation.
@@ -90,6 +90,19 @@ function filteredChecks(input: DebriefInput, seat: MissionRole): Record<string, 
   );
 }
 
+function checkContext(seat: MissionRole, checks: Record<string, string>) {
+  return checksForSeat(FIRST_MISSION, seat).map((check) => ({
+    id: check.id,
+    dimension: check.dimension,
+    prompt: check.prompt,
+    options: check.options,
+    chosen: checks[check.id] ?? null,
+    correct: check.correct,
+    explanation: check.explanation,
+    sourceIds: check.sourceIds,
+  }));
+}
+
 function contextFor(
   input: CoachInput | DebriefInput,
   state: MissionState,
@@ -112,6 +125,7 @@ function contextFor(
                 : { hubMargin: decision.hubMargin }),
           })),
           checks,
+          checkDetails: checkContext(seat, checks),
           question: "debrief",
           mode: "debrief",
         }
@@ -299,15 +313,46 @@ function versionError(input: { specVersion: string }): Response | null {
   return null;
 }
 
-async function runModel(request: Request, system: string, context: unknown): Promise<string> {
-  const result = await generateText({
-    model: getModel("deepseek"),
-    system,
-    prompt: JSON.stringify(context, null, 2),
-    abortSignal: request.signal,
-    maxRetries: 0,
-  });
-  return result.text;
+async function runStructured<T extends { evidenceIds: string[]; sourceIds: string[] }>(
+  request: Request,
+  system: string,
+  context: unknown,
+  schema: z.ZodType<T>,
+  facts: MissionFact[],
+  label: string,
+): Promise<{ value?: T; failure?: "model" | "numbers" }> {
+  let feedback = "";
+  let lastFailure: "model" | "numbers" = "model";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const result = await generateText({
+        model: getModel("deepseek"),
+        system: `${system}${feedback}`,
+        prompt: JSON.stringify(context, null, 2),
+        output: Output.object({ schema }),
+        temperature: 0.2,
+        abortSignal: request.signal,
+        maxRetries: 0,
+      });
+      const reply = filteredReply(result.output, facts);
+      const unknown = guardReply(reply, context);
+      if (unknown.length) {
+        lastFailure = "numbers";
+        feedback = `\n\nRetry: The previous response used unsupported numeric figures: ${unknown.join(", ")}. Rewrite it without those figures. Use only numbers present in the supplied facts or checks, with the same sign and value. Do not attach a minus sign to a figure that is not negative in the data.`;
+        console.warn(
+          `[${label}] numeric guard rejected (attempt ${attempt + 1}): ${unknown.join(", ")}`,
+        );
+        continue;
+      }
+      return { value: reply };
+    } catch (error) {
+      lastFailure = "model";
+      feedback =
+        "\n\nRetry: The previous response did not match the required structure. Return one object that matches the schema exactly, with no extra fields or prose.";
+      console.warn(`[${label}] structured model output failed (attempt ${attempt + 1}):`, error);
+    }
+  }
+  return { failure: lastFailure };
 }
 
 export async function handleFairwayCoach(request: Request): Promise<Response> {
@@ -331,19 +376,17 @@ export async function handleFairwayCoach(request: Request): Promise<Response> {
 
     const { facts, context } = buildContext(input, input.seat);
     const system = `${COMMON_RULES}\n\n${COACH_FORMAT}\n\nIf mode is "hint", return one guiding question and no full solution. If mode is "question", answer from the fact pack and finish with one probe.`;
-    const raw = await runModel(request, system, context);
-    const parsedReply = coachReplySchema.safeParse(extractJson<unknown>(raw));
-    if (!parsedReply.success) {
-      console.error("[fairway/coach] invalid model payload");
-      return fairwayJson({ error: "The coach returned an answer that could not be read." }, 502);
-    }
-    const reply = filteredReply(parsedReply.data, facts);
-    const unknown = guardReply(reply, context);
-    if (unknown.length) {
-      console.warn("[fairway/coach] numeric guard rejected:", unknown.join(", "));
-      return fairwayJson(coachFallback, 200);
-    }
-    return fairwayJson(reply, 200);
+    const result = await runStructured(
+      request,
+      system,
+      context,
+      coachReplySchema,
+      facts,
+      "fairway/coach",
+    );
+    if (result.value) return fairwayJson(result.value, 200);
+    if (result.failure === "numbers") return fairwayJson(coachFallback, 200);
+    return fairwayJson({ error: "The coach returned an answer that could not be read." }, 502);
   } catch (error) {
     console.error("[fairway/coach] failed:", error);
     return fairwayJson(
@@ -370,20 +413,18 @@ export async function handleFairwayDebrief(request: Request): Promise<Response> 
     if (invalid) return fairwayJson({ error: invalid }, 400);
 
     const { facts, context } = buildContext(input, input.seat);
-    const system = `${COMMON_RULES}\n\n${DEBRIEF_FORMAT}\n\nUse the supplied checks only as context. Do not invent or assign a mastery level.`;
-    const raw = await runModel(request, system, context);
-    const parsedReply = debriefReplySchema.safeParse(extractJson<unknown>(raw));
-    if (!parsedReply.success) {
-      console.error("[fairway/debrief] invalid model payload");
-      return fairwayJson({ error: "The debrief returned an answer that could not be read." }, 502);
-    }
-    const reply = filteredReply(parsedReply.data, facts);
-    const unknown = guardReply(reply, context);
-    if (unknown.length) {
-      console.warn("[fairway/debrief] numeric guard rejected:", unknown.join(", "));
-      return fairwayJson(debriefFallback, 200);
-    }
-    return fairwayJson(reply, 200);
+    const system = `${COMMON_RULES}\n\n${DEBRIEF_FORMAT}\n\nUse the supplied check questions, chosen answers and evidence as context. Do not invent or assign a mastery level.`;
+    const result = await runStructured(
+      request,
+      system,
+      context,
+      debriefReplySchema,
+      facts,
+      "fairway/debrief",
+    );
+    if (result.value) return fairwayJson(result.value, 200);
+    if (result.failure === "numbers") return fairwayJson(debriefFallback, 200);
+    return fairwayJson({ error: "The debrief returned an answer that could not be read." }, 502);
   } catch (error) {
     console.error("[fairway/debrief] failed:", error);
     return fairwayJson(
