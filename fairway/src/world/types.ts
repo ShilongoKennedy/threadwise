@@ -115,6 +115,28 @@ export interface WorldState {
   log: WorldLogEntry[];
   relationships: Record<string, number>;
   lastTurn: string;
+  careerOffers: WorldCareerOffer[];
+}
+
+export interface WorldCareerOffer {
+  id: string;
+  companyId: string;
+  companyName: string;
+  title: string;
+  level: number;
+  salaryWeekly: number;
+  authority: number;
+  note: string;
+  expiresDay: number;
+}
+
+export interface WorldCatchupReport {
+  days: number;
+  fromDay: number;
+  toDay: number;
+  settled: { title: string; cashIn: number }[];
+  salary: number;
+  promotion: string | null;
 }
 
 export interface WorldStartInput {

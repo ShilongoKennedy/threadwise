@@ -12,6 +12,7 @@ interface Props {
   selectedLane?: string | null;
   onLane?: (id: string) => void;
   compact?: boolean;
+  theme?: "light" | "dark";
 }
 
 function lanePath(
@@ -38,6 +39,7 @@ export function WorldAtlas({
   selectedLane,
   onLane,
   compact = false,
+  theme = "light",
 }: Props) {
   const [drawn, setDrawn] = useState<{
     lands: DrawnCountry[];
@@ -97,11 +99,11 @@ export function WorldAtlas({
   }, [lanes]);
 
   return (
-    <div className={`world-atlas ${compact ? "is-compact" : ""}`}>
+    <div className={`world-atlas is-${theme} ${compact ? "is-compact" : ""}`}>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label="Live world map with trade lanes"
+        aria-label="World map with trade lanes"
         preserveAspectRatio="xMidYMid slice"
       >
         <defs>
@@ -118,7 +120,7 @@ export function WorldAtlas({
             </feMerge>
           </filter>
         </defs>
-        <rect width={WIDTH} height={HEIGHT} fill="url(#world-sea)" />
+        <rect width={WIDTH} height={HEIGHT} className="world-sea-bg" fill="url(#world-sea)" />
         {drawn?.grid.map((d, index) => (
           <path
             key={`grid-${index}`}
@@ -132,6 +134,7 @@ export function WorldAtlas({
           <path
             key={land.name}
             d={land.d}
+            className="world-land"
             fill="#13232c"
             stroke="rgba(245,242,235,0.18)"
             strokeWidth={0.55}
@@ -196,10 +199,10 @@ export function WorldAtlas({
       </svg>
       <div className="world-atlas-legend">
         <span>
-          <i className="world-legend-lane" /> live lane
+          <i className="world-legend-lane" /> trade lane
         </span>
         <span>
-          <i className="world-legend-offer" /> open opportunity
+          <i className="world-legend-offer" /> open offer
         </span>
         {!drawn ? <span className="world-atlas-loading">charting the world…</span> : null}
       </div>

@@ -166,3 +166,33 @@ Design rules:
 - The world is single-player and guest-first for now. The save is `fairway:v1:world:save` in local storage; no gameplay cloud table is used.
 - The beef lane is anchored to the locked workbook; coffee and seafood are clearly labelled scenario lanes.
 - The old guided mission and cohort room remain available as the reference/teaching layer.
+
+
+### Phase 2: the living career
+
+- `catchUpWorld` advances up to five days when the saved `savedAt` is old
+  (one world day per four real hours away): contracts settle, salary posts,
+  promotions land and the lanes drift. The desk shows a "While you were away"
+  report and narrates the catch-up in the Director panel.
+- `careerOffers`: the AI can generate one rival offer per turn for employees.
+  The engine sanitises it to a known rival company and a career level, and the
+  player can accept or decline. Accepting moves the employer, clears the old
+  employer's pipeline, resets trust, and seeds a new desk.
+- `foundFirm`: an employee with at least EUR 15,000 personal capital can leave,
+  pay EUR 3,000 setup, and turn the rest into a founder balance sheet. The old
+  employer's contracts stay behind; a small seed offer book is created.
+- `advanceWorldDays` now drifts lane prices deterministically each day, so the
+  world moves even when the AI is not called.
+- Existing saves are normalised on load for `careerOffers` and company focus.
+
+
+### Visual redesign: daylight desk
+
+The world UI no longer uses the dark AI-terminal language. It is now a light
+paper-and-ink trading desk: cream background, atlas map, serif headlines,
+sentence-case interface labels, plain buttons, and a compact market note. The
+"World Director" persona, "live world" chips, "nothing is scripted" copy,
+cinematic intro and custom cursor are gone. The AI remains the engine, but it
+writes a concise market bulletin; it is no longer a character in the interface.
+The world routes use `WorldHeader`; the old guided case and cohort keep
+`SimHeader`.

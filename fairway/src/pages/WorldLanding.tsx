@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { SimHeader } from "../components/SimHeader";
+import { WorldHeader } from "../world/WorldHeader";
 import { WorldAtlas } from "../world/WorldAtlas";
 import {
   CAREER_LEVELS,
@@ -85,27 +85,27 @@ export function WorldLanding({ inputs }: { inputs: Inputs }) {
   }
 
   return (
-    <div className="sim-page world-landing">
-      <SimHeader inputs={inputs} />
+    <div className="world-landing">
+      <WorldHeader inputs={inputs} />
       <section className="world-landing-hero">
         <div className="world-landing-map">
-          <WorldAtlas lanes={lanes} compact />
+          <WorldAtlas lanes={lanes} compact theme="light" />
           <div className="world-landing-wash" aria-hidden="true" />
         </div>
         <div className="world-landing-copy">
-          <p className="kicker">Fairway World · persistent trade career</p>
+          <p className="kicker">Fairway World</p>
           <h1>
-            The world is open.
-            <em>Nothing is scripted.</em>
+            Start small.
+            <em>Build a book.</em>
           </h1>
           <p className="world-landing-lede">
-            Pick a chair, pick a way in, and run your own desk. The market, the other companies and
-            the consequences are live. There is no mission to finish. There is only what you build.
+            Choose Supplier, Buyer or Middleman. Found your own firm, or join a company as an
+            analyst. Contracts settle, salaries run, competitors move.
           </p>
           <div className="world-landing-notes">
             <span>3 seats</span>
             <span>Founder or employee</span>
-            <span>AI-run world</span>
+            <span>Living market</span>
             <span>Autosaves in this browser</span>
           </div>
         </div>
@@ -135,10 +135,10 @@ export function WorldLanding({ inputs }: { inputs: Inputs }) {
         <div className="world-start-head">
           <div>
             <p className="kicker">New world</p>
-            <h2>Who are you, and where do you enter?</h2>
+            <h2>Choose a side of the trade.</h2>
           </div>
           <p>
-            A founder starts with a thin balance sheet and full control. An employee starts with a
+            A founder starts with a small balance sheet and full control. An employee starts with a
             salary, a mandate and a ladder: Analyst, Associate, Manager, Director. The first deal is
             small in both.
           </p>

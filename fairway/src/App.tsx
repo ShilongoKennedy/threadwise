@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { Intro } from "./components/Intro";
 import { LiveFigure } from "./components/LiveFigure";
 import { PAGES, PAGE_TITLE, SCENARIOS, type PageId } from "./content";
 import { eur } from "./format";
@@ -19,7 +18,6 @@ import { haulAllowed, resolveHub } from "./lanes";
 import { modeFor, productById } from "./products";
 import { Home } from "./pages/Home";
 
-const Cursor = lazy(() => import("./components/Cursor").then((mod) => ({ default: mod.Cursor })));
 const Cohort = lazy(() => import("./pages/Cohort").then((mod) => ({ default: mod.Cohort })));
 const Landing = lazy(() => import("./pages/Landing").then((mod) => ({ default: mod.Landing })));
 const Mission = lazy(() => import("./pages/Mission").then((mod) => ({ default: mod.Mission })));
@@ -46,7 +44,6 @@ export default function App() {
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   const [page, setPage] = useState<PageId>(pageFromHash);
   const [planning, setPlanning] = useState<Simulation | null>(null);
-  const [cursorOn, setCursorOn] = useState(false);
   const lane = useMemo(() => prepareLane(inputs), [inputs]);
   const workbook = isWorkbookLane(lane);
   const baseSim = useMemo(() => simulate(BASELINE), []);
@@ -61,18 +58,6 @@ export default function App() {
         ? planning
         : simulate(workbook ? lane : BASELINE);
 
-  useEffect(() => {
-    const fine = window.matchMedia("(pointer: fine)");
-    const wide = window.matchMedia("(min-width: 981px)");
-    const sync = () => setCursorOn(fine.matches && wide.matches);
-    sync();
-    fine.addEventListener("change", sync);
-    wide.addEventListener("change", sync);
-    return () => {
-      fine.removeEventListener("change", sync);
-      wide.removeEventListener("change", sync);
-    };
-  }, []);
   useEffect(() => {
     if (workbook) return;
     let live = true;
@@ -159,12 +144,6 @@ export default function App() {
 
   return (
     <div className={`shell ${simulator ? "shell-sim" : ""}`}>
-      <Intro />
-      {cursorOn ? (
-        <Suspense fallback={null}>
-          <Cursor />
-        </Suspense>
-      ) : null}
       <a className="skip" href="#main">
         {simulator ? "Skip to the simulator" : "Skip to the lane"}
       </a>

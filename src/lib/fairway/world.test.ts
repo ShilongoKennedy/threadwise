@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  FOUNDING_CAPITAL,
+  FOUNDING_SETUP,
+  WORLD_OFFLINE_DAY_MS,
+  acceptCareerOffer,
   acceptOpportunity,
   applyWorldTurn,
+  catchUpWorld,
   createWorld,
+  foundFirm,
   worldRequestFrom,
 } from "../../../fairway/src/world";
 import type { WorldTurn } from "../../../fairway/src/world/contract";
@@ -14,6 +20,7 @@ function quietTurn(partial: Partial<WorldTurn> = {}): WorldTurn {
     headline: "",
     news: [],
     offers: [],
+    careerOffers: [],
     effects: {
       days: 0,
       companyCash: 0,
@@ -107,6 +114,65 @@ describe("Fairway World engine", () => {
     expect(next.player.personalCash).toBeGreaterThan(state.player.personalCash);
     expect(next.player.title).toBe("Director");
     expect(next.player.salaryWeekly).toBe(6500);
+  });
+
+  it("catches up contracts and salary while the player is away", () => {
+    const state = employee();
+    const offer = state.opportunities[0];
+    const accepted = acceptOpportunity(state, offer.id);
+    expect(accepted.ok).toBe(true);
+    const withDue = {
+      ...accepted.state,
+      contracts: accepted.state.contracts.map((contract) => ({ ...contract, settleDay: accepted.state.day + 1 })),
+      savedAt: Date.now() - 2 * WORLD_OFFLINE_DAY_MS,
+    };
+    const { state: next, report } = catchUpWorld(withDue, Date.now());
+    expect(report?.days).toBe(2);
+    expect(report?.salary).toBeGreaterThan(0);
+    expect(report?.settled).toHaveLength(1);
+    expect(next.day).toBe(withDue.day + 2);
+    expect(next.contracts).toHaveLength(0);
+    expect(next.firm.cash).toBeGreaterThan(withDue.firm.cash);
+  });
+
+  it("lets an employee leave and found a firm with their savings", () => {
+    const state = employee();
+    const withSavings = { ...state, player: { ...state.player, personalCash: FOUNDING_CAPITAL + 2000 } };
+    const poor = foundFirm(state, "Too Soon");
+    expect(poor.ok).toBe(false);
+    const founded = foundFirm(withSavings, "Amutenya Trading");
+    expect(founded.ok).toBe(true);
+    expect(founded.state.path).toBe("founder");
+    expect(founded.state.player.companyName).toBe("Amutenya Trading");
+    expect(founded.state.player.personalCash).toBe(0);
+    expect(founded.state.firm.cash).toBe(FOUNDING_CAPITAL + 2000 - FOUNDING_SETUP);
+    expect(founded.state.opportunities.length).toBeGreaterThan(0);
+  });
+
+  it("lets an employee accept a rival company's offer", () => {
+    const state = employee();
+    const rival = state.companies.find((company) => company.seat === "supplier" && company.id !== state.player.companyId)!;
+    const withOffer = {
+      ...state,
+      careerOffers: [
+        {
+          id: "role-test",
+          companyId: rival.id,
+          companyName: rival.name,
+          title: "Associate",
+          level: 1,
+          salaryWeekly: 3200,
+          authority: 75_000,
+          note: "A rival wants the desk.",
+          expiresDay: state.day + 8,
+        },
+      ],
+    };
+    const accepted = acceptCareerOffer(withOffer, "role-test");
+    expect(accepted.ok).toBe(true);
+    expect(accepted.state.player.companyId).toBe(rival.id);
+    expect(accepted.state.player.trust).toBe(12);
+    expect(accepted.state.firm.id).toBe(rival.id);
   });
 
   it("builds a compact desk context for the Director", () => {

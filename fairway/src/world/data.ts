@@ -343,7 +343,7 @@ function counterpartFor(seat: WorldSeat, laneId: string, companies: WorldCompany
   );
 }
 
-function seedOffers(
+export function seedOffers(
   state: WorldState,
   seat: WorldSeat,
   authority: number,
@@ -367,8 +367,8 @@ function seedOffers(
       risk,
       note:
         index === 0
-          ? "A first desk offer. Small enough to learn the cash cycle; real enough to hurt if you misread it."
-          : "A second lane is open. The cash cycle and the margin are not the same as the beef lane.",
+          ? `First offer. ${definition?.settleDays[risk] ?? 30}-day settlement.`
+          : `Second lane. ${definition?.settleDays[risk] ?? 30}-day settlement.`,
       source: "seed",
       expiresDay: 7,
     };
@@ -435,8 +435,8 @@ export function createWorld(input: WorldStartInput): WorldState {
     news: [],
     log: [],
     relationships: {},
-    lastTurn:
-      "The desk is yours. There is no script. Read the market, choose a counterparty, and decide what you are willing to carry.",
+    careerOffers: [],
+    lastTurn: "Day 1. Your first offers are open. Contracts settle after their terms.",
   };
   state.opportunities = seedOffers(state, seat, state.player.authority, state.companies);
   const openingNews: WorldNews[] = [

@@ -24,6 +24,12 @@ export const worldMarketMoveSchema = z.object({
   sellPct: z.number().min(-3).max(3),
 });
 
+export const worldCareerOfferInputSchema = z.object({
+  company: z.string().trim().min(1).max(90),
+  level: z.number().int().min(0).max(3),
+  note: z.string().trim().max(500).default(""),
+});
+
 export const worldEffectsSchema = z.object({
   days: z.number().int().min(0).max(3).default(0),
   companyCash: z.number().min(-30000).max(30000).default(0),
@@ -38,6 +44,7 @@ export const worldTurnSchema = z.object({
   headline: z.string().trim().max(160).default(""),
   news: z.array(worldNewsInputSchema).max(3).default([]),
   offers: z.array(worldOfferInputSchema).max(2).default([]),
+  careerOffers: z.array(worldCareerOfferInputSchema).max(1).default([]),
   effects: worldEffectsSchema,
 });
 
@@ -115,6 +122,15 @@ export const worldContextSchema = z.object({
       }),
     )
     .max(24),
+  careerOffers: z
+    .array(
+      z.object({
+        company: z.string(),
+        level: z.number(),
+        note: z.string(),
+      }),
+    )
+    .max(3),
 });
 
 export const worldRequestSchema = z.object({

@@ -75,3 +75,9 @@ Lovable, GitHub, or Vercel to run locally.
 ## Fairway World
 
 Fairway now opens on a persistent, AI-run career sandbox. Choose Supplier, Buyer or Middleman, then either found a small firm or join a company and climb from Analyst to Director. The world engine owns cash, authority, contracts, time and promotion; the AI World Director generates market events, opportunities, counterparties and bounded consequences for free-form actions. The locked Namibia–Finland mission remains available as the guided case.
+
+
+The world also continues while the tab is closed: contracts settle, salary posts and lanes drift, up to a five-day catch-up. Employees can be recruited by rival companies and can eventually leave to found their own firm.
+
+
+The world interface is a daylight paper-and-ink desk: a world atlas, plain company status, a short market note, and one action bar. The AI is the engine behind the market, not a narrator character.

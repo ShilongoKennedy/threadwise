@@ -1,16 +1,29 @@
 import { useEffect, useMemo, useState } from "react";
-import { SimHeader } from "../components/SimHeader";
+import { WorldHeader } from "../world/WorldHeader";
 import { WorldAtlas } from "../world/WorldAtlas";
 import {
+  FOUNDING_CAPITAL,
+  FOUNDING_SETUP,
+  WORLD_OFFLINE_CAP_DAYS,
+  WORLD_OFFLINE_DAY_MS,
+  acceptCareerOffer,
   acceptOpportunity,
   applyWorldTurn,
+  catchUpWorld,
+  declineCareerOffer,
   declineOpportunity,
+  foundFirm,
   loadWorld,
   requestWorldTurn,
   saveWorld,
 } from "../world/engine";
 import { CAREER_LEVELS, SEAT_COPY } from "../world/data";
-import type { WorldContract, WorldOpportunity, WorldState } from "../world/types";
+import type {
+  WorldCatchupReport,
+  WorldContract,
+  WorldOpportunity,
+  WorldState,
+} from "../world/types";
 import type { WorldRequest } from "../world/contract";
 import type { Inputs } from "../model";
 
@@ -155,15 +168,23 @@ function ContractCard({ contract, state }: { contract: WorldContract; state: Wor
 export function World({ inputs }: { inputs: Inputs }) {
   const [state, setState] = useState<WorldState | null>(null);
   const [busy, setBusy] = useState(false);
-  const [live, setLive] = useState(true);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const [action, setAction] = useState("");
   const [selectedLane, setSelectedLane] = useState<string | null>(null);
+  const [catchup, setCatchup] = useState<WorldCatchupReport | null>(null);
+  const [founding, setFounding] = useState(false);
+  const [firmName, setFirmName] = useState("");
 
   useEffect(() => {
     const loaded = loadWorld();
-    setState(loaded);
+    if (!loaded) return;
+    const caught = catchUpWorld(loaded);
+    setState(caught.state);
+    if (caught.report) {
+      saveWorld(caught.state);
+      setCatchup(caught.report);
+    }
   }, []);
 
   const selected = useMemo(
@@ -195,7 +216,6 @@ export function World({ inputs }: { inputs: Inputs }) {
       mode === "scan" ? "scan" : mode === "action" ? "action" : "pulse",
     );
     commit(next);
-    setLive(result.live);
     setError(result.error ?? "");
     setAction("");
     setBusy(false);
@@ -215,18 +235,45 @@ export function World({ inputs }: { inputs: Inputs }) {
     commit(declineOpportunity(state, opportunityId));
   }
 
+  function join(offerId: string) {
+    if (!state || busy) return;
+    const result = acceptCareerOffer(state, offerId);
+    setFlash(result.message);
+    if (result.ok) commit(result.state);
+    else setError(result.message);
+  }
+
+  function declineRole(offerId: string) {
+    if (!state) return;
+    commit(declineCareerOffer(state, offerId));
+    setFlash("You stay where you are.");
+  }
+
+  function found() {
+    if (!state || busy) return;
+    const result = foundFirm(state, firmName || `${state.player.name} Trading`);
+    setFlash(result.message);
+    if (result.ok) {
+      commit(result.state);
+      setFounding(false);
+      setFirmName("");
+    } else {
+      setError(result.message);
+    }
+  }
+
   function leave() {
     window.location.hash = "/";
   }
 
   if (!state) {
     return (
-      <div className="sim-page world-page">
-        <SimHeader inputs={inputs} />
+      <div className="world-page">
+        <WorldHeader inputs={inputs} />
         <section className="world-missing">
           <p className="kicker">No desk found</p>
           <h1>Start a world first.</h1>
-          <p>The world is a persistent desk in this browser. Choose a chair and a way in.</p>
+          <p>No desk is saved in this browser. Choose a side and start.</p>
           <a className="world-cta" href="#/">
             Choose a seat
           </a>
@@ -250,8 +297,8 @@ export function World({ inputs }: { inputs: Inputs }) {
   const openExposure = state.contracts.reduce((sum, contract) => sum + contract.cashOut, 0);
 
   return (
-    <div className="sim-page world-page">
-      <SimHeader inputs={inputs} />
+    <div className="world-page">
+      <WorldHeader inputs={inputs} />
       <header className="world-hud">
         <div className="world-hud-id">
           <p className="kicker">Fairway World · day {state.day}</p>
@@ -290,19 +337,66 @@ export function World({ inputs }: { inputs: Inputs }) {
           </div>
         </div>
         <div className="world-hud-actions">
-          <span className={`world-live ${live ? "on" : "off"}`}>
-            <i /> {live ? "live world" : "offline turn"}
-          </span>
           <button type="button" onClick={leave}>
             Leave world
           </button>
         </div>
       </header>
 
+      {catchup ? (
+        <section className="world-catchup" aria-live="polite">
+          <div className="world-catchup-head">
+            <p className="kicker">While you were away</p>
+            <h2>
+              {catchup.days} day{catchup.days === 1 ? "" : "s"} passed.
+            </h2>
+            <p>
+              Time moved from day {catchup.fromDay} to day {catchup.toDay}. Contracts settle,
+              salaries run and the lanes drift without you. One world day passes every{" "}
+              {Math.round(WORLD_OFFLINE_DAY_MS / 3_600_000)} real hours away, capped at{" "}
+              {WORLD_OFFLINE_CAP_DAYS} days.
+            </p>
+          </div>
+          <ul className="world-catchup-list">
+            {catchup.settled.length ? (
+              catchup.settled.map((item, index) => (
+                <li key={`${item.title}-${index}`}>
+                  <span>Settled</span>
+                  <strong>{item.title}</strong>
+                  <em>+{money(item.cashIn)}</em>
+                </li>
+              ))
+            ) : (
+              <li>
+                <span>No settlement</span>
+                <strong>Nothing came due.</strong>
+              </li>
+            )}
+            {catchup.salary > 0 ? (
+              <li>
+                <span>Salary</span>
+                <strong>Personal account</strong>
+                <em>+{money(catchup.salary)}</em>
+              </li>
+            ) : null}
+            {catchup.promotion ? (
+              <li>
+                <span>Promotion</span>
+                <strong>{catchup.promotion}</strong>
+                <em>trust carried</em>
+              </li>
+            ) : null}
+          </ul>
+          <button type="button" className="world-cta" onClick={() => setCatchup(null)}>
+            Take the desk
+          </button>
+        </section>
+      ) : null}
+
       <main className="world-grid">
         <aside className="world-col world-col-left">
           <section className="world-card world-you">
-            <p className="kicker">Your desk</p>
+            <p className="kicker">You</p>
             <h2>{state.player.name}</h2>
             <p className="world-role">
               {state.player.title} · {SEAT_COPY[state.seat].label}
@@ -322,7 +416,7 @@ export function World({ inputs }: { inputs: Inputs }) {
                 <p>
                   {next
                     ? `Settle contracts and work the desk. At ${next.trustAt} trust you move up to ${next.title}.`
-                    : "You are at the top of the desk. The title is Director; the mandate is yours."}
+                    : "You have reached Director. There is no higher title."}
                 </p>
               </div>
             ) : (
@@ -352,7 +446,7 @@ export function World({ inputs }: { inputs: Inputs }) {
 
           <section className="world-card world-career">
             <p className="kicker">Career</p>
-            <h2>{state.path === "employee" ? "The ladder." : "Your own firm."}</h2>
+            <h2>{state.path === "employee" ? "Career ladder." : "Founder."}</h2>
             {state.path === "employee" ? (
               <ol className="world-ladder">
                 {CAREER_LEVELS.map((item) => (
@@ -374,16 +468,64 @@ export function World({ inputs }: { inputs: Inputs }) {
               </ol>
             ) : (
               <p className="world-small">
-                No ladder. Build the book, keep the cash, choose who you become. A founder can still
-                hire, raise or walk away later.
+                No ladder. Build the firm's cash, keep it solvent, and decide what to do next.
               </p>
             )}
+            {state.path === "employee" ? (
+              <div className="world-career-move">
+                {founding ? (
+                  <div className="world-found-form">
+                    <label>
+                      <span>Name your firm</span>
+                      <input
+                        value={firmName}
+                        onChange={(event) => setFirmName(event.target.value)}
+                        maxLength={48}
+                        placeholder={`${state.player.name} Trading`}
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                    <p>
+                      You will hand in your notice, leave {state.player.companyName}, and start with{" "}
+                      {money(Math.max(0, Math.floor(state.player.personalCash - FOUNDING_SETUP)))}{" "}
+                      of firm cash after the {money(FOUNDING_SETUP)} setup cost. Your
+                      employer&apos;s contracts stay behind.
+                    </p>
+                    <div>
+                      <button type="button" className="world-cta" onClick={found}>
+                        Hand in notice
+                      </button>
+                      <button type="button" onClick={() => setFounding(false)}>
+                        Not yet
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="world-career-exit"
+                      disabled={state.player.personalCash < FOUNDING_CAPITAL}
+                      onClick={() => setFounding(true)}
+                    >
+                      Leave and found your own firm
+                    </button>
+                    <p>
+                      Needs {money(FOUNDING_CAPITAL)} personal capital. You have{" "}
+                      {money(state.player.personalCash)}.
+                    </p>
+                  </>
+                )}
+              </div>
+            ) : null}
           </section>
 
           <section className="world-card world-log">
-            <p className="kicker">Desk log</p>
+            <p className="kicker">Activity</p>
             <div className="world-log-list">
               {state.log
+                .filter((item) => item.kind !== "world")
                 .slice(-8)
                 .reverse()
                 .map((item) => (
@@ -400,8 +542,8 @@ export function World({ inputs }: { inputs: Inputs }) {
           <section className="world-map-panel">
             <div className="world-map-head">
               <div>
-                <p className="kicker">Live market map</p>
-                <h2>The world does not wait.</h2>
+                <p className="kicker">World map</p>
+                <h2>Routes and offices.</h2>
               </div>
               <div className="world-lane-tabs">
                 {state.lanes.map((item) => (
@@ -421,6 +563,7 @@ export function World({ inputs }: { inputs: Inputs }) {
               opportunities={state.opportunities}
               selectedLane={selectedLane}
               onLane={(id) => setSelectedLane(id)}
+              theme="light"
             />
             <div className="world-market-strip">
               {state.lanes.map((item) => (
@@ -451,11 +594,11 @@ export function World({ inputs }: { inputs: Inputs }) {
             ) : null}
           </section>
 
-          <section className="world-director">
-            <div className="world-director-head">
+          <section className="world-notes">
+            <div className="world-notes-head">
               <div>
-                <p className="kicker">The Director</p>
-                <h2>{busy ? "The world is moving." : "The desk gets an answer."}</h2>
+                <p className="kicker">Market notes</p>
+                <h2>{busy ? "Updating…" : "What changed."}</h2>
               </div>
               {state.lastTurn ? (
                 <span>
@@ -463,10 +606,8 @@ export function World({ inputs }: { inputs: Inputs }) {
                 </span>
               ) : null}
             </div>
-            <p className="world-director-copy">
-              {busy
-                ? "The market is re-reading the board. Offers, people and prices are shifting."
-                : state.lastTurn}
+            <p className="world-notes-copy">
+              {busy ? "Prices, offers and counterparties are being updated." : state.lastTurn}
             </p>
             {error ? (
               <p className="world-status is-error" role="status">
@@ -481,7 +622,7 @@ export function World({ inputs }: { inputs: Inputs }) {
             <div className="world-quick-grid">
               <QuickAction
                 label="Advance a day"
-                hint="The world moves. Contracts settle on the way."
+                hint="Time passes. Contracts settle on the way."
                 onClick={() =>
                   void act(
                     "advance",
@@ -546,11 +687,62 @@ export function World({ inputs }: { inputs: Inputs }) {
         </section>
 
         <aside className="world-col world-col-right">
+          {state.path === "employee" ? (
+            <section className="world-card world-recruiter">
+              <div className="world-card-head">
+                <div>
+                  <p className="kicker">Market interest</p>
+                  <h2>
+                    {state.careerOffers.length ? "Your name is moving." : "The market is watching."}
+                  </h2>
+                </div>
+                <span>{state.careerOffers.length}</span>
+              </div>
+              {state.careerOffers.length ? (
+                <div className="world-recruit-list">
+                  {state.careerOffers.map((offer) => (
+                    <article key={offer.id}>
+                      <div>
+                        <span>{offer.companyName}</span>
+                        <strong>{offer.title}</strong>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>Salary</dt>
+                          <dd>{money(offer.salaryWeekly)}/wk</dd>
+                        </div>
+                        <div>
+                          <dt>Authority</dt>
+                          <dd>{money(offer.authority)}</dd>
+                        </div>
+                      </dl>
+                      <p>
+                        {offer.note || "Rival offer. Salary and authority follow the career level."}
+                      </p>
+                      <div className="world-recruit-actions">
+                        <button type="button" onClick={() => declineRole(offer.id)}>
+                          Stay
+                        </button>
+                        <button type="button" className="world-cta" onClick={() => join(offer.id)}>
+                          Accept
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="world-small">
+                  No rival offers. Trust and settled contracts bring recruiter interest.
+                </p>
+              )}
+            </section>
+          ) : null}
+
           <section className="world-card world-offers">
             <div className="world-card-head">
               <div>
-                <p className="kicker">Open opportunities</p>
-                <h2>{state.opportunities.length ? "Offers on the desk." : "No live offers."}</h2>
+                <p className="kicker">Opportunities</p>
+                <h2>{state.opportunities.length ? "Open offers." : "No open offers."}</h2>
               </div>
               <span>{state.opportunities.length}</span>
             </div>
@@ -568,7 +760,7 @@ export function World({ inputs }: { inputs: Inputs }) {
                 ))
               ) : (
                 <p className="world-small">
-                  Advance the world or scan the lanes. The Director will bring the next opening.
+                  Advance the world or scan the lanes for the next opening.
                 </p>
               )}
             </div>
@@ -577,8 +769,8 @@ export function World({ inputs }: { inputs: Inputs }) {
           <section className="world-card world-contracts">
             <div className="world-card-head">
               <div>
-                <p className="kicker">In flight</p>
-                <h2>{state.contracts.length ? "Cash is working." : "Nothing in flight."}</h2>
+                <p className="kicker">Contracts</p>
+                <h2>{state.contracts.length ? "Open contracts." : "No open contracts."}</h2>
               </div>
               <span>{state.contracts.length}</span>
             </div>
@@ -598,8 +790,8 @@ export function World({ inputs }: { inputs: Inputs }) {
           <section className="world-card world-news">
             <div className="world-card-head">
               <div>
-                <p className="kicker">World feed</p>
-                <h2>What the market is saying.</h2>
+                <p className="kicker">News</p>
+                <h2>Market news.</h2>
               </div>
             </div>
             <div className="world-news-list">
