@@ -2143,3 +2143,108 @@
 .mission-pin:hover { border-color: #e2a48d; }
 .mission-pin:focus-visible { outline: 2px solid #f5f2eb; outline-offset: 2px; }
 .landing-orbit .mission-pin { display: none; }
+
+/* Cohort mode switch: keep the classroom code and the offline record importer apart. */
+
+.cohort-mode {
+  display: flex;
+  gap: 1px;
+  max-width: 1480px;
+  margin: 0 auto 18px;
+  padding: 0 44px;
+}
+.cohort-mode button {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid rgba(245, 242, 235, 0.16);
+  background: rgba(12, 20, 28, 0.55);
+  color: #8f9fa7;
+  text-align: left;
+}
+.cohort-mode button span {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cohort-mode button em {
+  color: #667780;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-style: normal;
+  text-transform: uppercase;
+}
+.cohort-mode button.on {
+  border-color: rgba(226, 164, 141, 0.65);
+  background: rgba(226, 164, 141, 0.12);
+  color: #f5f2eb;
+}
+.cohort-mode button.on em { color: #e2a48d; }
+.cohort-mode button:hover { border-color: #e2a48d; }
+.cohort-top-actions button,
+.cohort-import-form button:not(.mission-primary),
+.cohort-record-meta button { cursor: pointer; }
+.cohort-top-actions button:hover,
+.cohort-import-form button:hover,
+.cohort-record-meta button:hover { background: rgba(226, 164, 141, 0.08); }
+
+.cohort-live-steps {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid rgba(245, 242, 235, 0.11);
+  list-style: none;
+}
+.cohort-live-steps li {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  color: #a9b8c0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cohort-live-steps b {
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+}
+.cohort-live-empty {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 2px solid #e2a48d;
+  background: rgba(226, 164, 141, 0.06);
+  color: #c2ccd1;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.cohort-live-empty strong { color: #f5f2eb; }
+.cohort-test-link {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(245, 242, 235, 0.22);
+  color: #d7e0e4 !important;
+  padding: 9px 11px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cohort-test-link:hover { border-color: #e2a48d; color: #fff !important; }
+.cohort-live-form .cohort-status { margin-top: 12px; }
+.cohort-live-actions { align-items: center; }
+
+@media (max-width: 1180px) {
+  .cohort-mode { padding: 0 24px; }
+}
+@media (max-width: 980px) {
+  .cohort-mode { flex-direction: column; padding: 0 20px; }
+  .cohort-mode button { flex: none; }
+}

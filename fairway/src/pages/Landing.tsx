@@ -72,8 +72,8 @@ export function Landing({ inputs }: { inputs: Inputs }) {
           </p>
           {cohortCode ? (
             <p className="landing-cohort-note">
-              This run is linked to cohort <strong>{cohortCode}</strong>. Submit it from the debrief
-              when you finish.
+              This run is linked to classroom <strong>{cohortCode}</strong>. Submit it from the
+              debrief when you finish.
             </p>
           ) : null}
           {challenge ? (

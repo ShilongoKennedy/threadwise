@@ -15,7 +15,7 @@ export function CohortSubmit({
   async function submit() {
     const normalized = normalizeCohortCode(code);
     if (!normalized) {
-      setStatus("Enter the 6–12 character cohort code from your instructor.");
+      setStatus("Enter the 6–12 character classroom code from your instructor.");
       return;
     }
     setBusy(true);
@@ -32,16 +32,18 @@ export function CohortSubmit({
         count?: number | null;
       };
       if (!response.ok) {
-        setStatus(data.error ?? "The cohort room could not accept that record.");
+        setStatus(data.error ?? "The classroom could not accept that record.");
         return;
       }
       setStatus(
         data.duplicate
-          ? "This run is already in the live cohort."
-          : `Submitted to cohort ${normalized}. ${data.count === null ? "" : `${data.count} record${data.count === 1 ? "" : "s"} now in the room.`}`,
+          ? "This run is already in the classroom."
+          : `Submitted to classroom ${normalized}. ${data.count === null ? "" : `${data.count} record${data.count === 1 ? "" : "s"} now in the room.`}`,
       );
     } catch {
-      setStatus("The cohort room is unreachable just now. The record code still works.");
+      setStatus(
+        "The classroom is unreachable just now. The learning-record code still works as the fallback.",
+      );
     } finally {
       setBusy(false);
     }
@@ -50,17 +52,18 @@ export function CohortSubmit({
   return (
     <section className="cohort-submit">
       <div>
-        <p className="kicker">Live cohort · optional</p>
-        <h2>Submit this run to your instructor.</h2>
+        <p className="kicker">Live classroom · optional</p>
+        <h2>Submit this run to your classroom.</h2>
         <p>
-          Enter the cohort code your instructor gave you. No account is needed. The instructor sees
-          the anonymous decision log, diagnostic answers and transfer verdict. Without a code, you
-          can still copy the learning-record code.
+          Paste the <strong>short classroom code</strong> your instructor shared. No account is
+          needed. The instructor sees the anonymous decision log, diagnostic answers and transfer
+          verdict. If you cannot use the live code, copy your long <code>FWR1.</code>{" "}
+          learning-record code instead; the instructor can import that offline.
         </p>
       </div>
       <div className="cohort-submit-form">
         <label>
-          <span>Cohort code</span>
+          <span>Classroom code</span>
           <input
             value={code}
             onChange={(event) => setCode(event.target.value.toUpperCase())}
@@ -76,7 +79,7 @@ export function CohortSubmit({
           disabled={busy}
           onClick={() => void submit()}
         >
-          {busy ? "Submitting…" : "Submit to cohort"}
+          {busy ? "Submitting…" : "Submit to classroom"}
         </button>
         {status ? (
           <p className="cohort-submit-status" role="status">

@@ -21,6 +21,7 @@ import {
 } from "../missions";
 
 const STORAGE_KEY = "fairway:v1:cohort:records";
+const LIVE_CODE_KEY = "fairway:v1:cohort:live-code";
 
 interface CohortEntry {
   code: string;
@@ -255,36 +256,34 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
   const [raw, setRaw] = useState("");
   const [status, setStatus] = useState("");
   const [live, setLive] = useState<LiveCohort | null>(null);
-  const [liveTitle, setLiveTitle] = useState("Fairway cohort");
+  const [liveTitle, setLiveTitle] = useState("Fairway classroom");
   const [liveCodeInput, setLiveCodeInput] = useState("");
   const [liveStatus, setLiveStatus] = useState("");
   const [liveBusy, setLiveBusy] = useState(false);
+  const [mode, setMode] = useState<"live" | "offline">("live");
 
   useEffect(() => {
-    setEntries(loadEntries());
+    const loaded = loadEntries();
+    setEntries(loaded);
+    if (loaded.length) setMode("offline");
+    const storedCode = window.localStorage.getItem(LIVE_CODE_KEY);
+    if (storedCode) void loadLive(storedCode);
   }, []);
 
-  const allEntries = useMemo(() => {
-    const seen = new Set<string>();
-    const merged: CohortEntry[] = [];
-    for (const entry of [
-      ...entries,
-      ...(live?.records ?? []).map((record) => ({
+  const liveEntries = useMemo<CohortEntry[]>(
+    () =>
+      (live?.records ?? []).map((record) => ({
         code: encodeLearningRecord(record),
         record,
         live: true,
       })),
-    ]) {
-      if (!seen.has(entry.code)) {
-        seen.add(entry.code);
-        merged.push(entry);
-      }
-    }
-    return merged;
-  }, [entries, live]);
-  const records = useMemo(() => allEntries.map((entry) => entry.record), [allEntries]);
+    [live],
+  );
+  const activeEntries = mode === "live" ? liveEntries : entries;
+  const records = useMemo(() => activeEntries.map((entry) => entry.record), [activeEntries]);
   const summary = useMemo(() => analyzeCohort(records), [records]);
   const totalSeats = summary.total;
+  const activeCount = activeEntries.length;
 
   function store(next: CohortEntry[], message: string) {
     setEntries(next);
@@ -293,15 +292,24 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
   }
 
   function addRecords() {
+    const trimmed = raw.trim().toUpperCase();
+    if (live && trimmed === live.code) {
+      setStatus(
+        `That is the live classroom code (${live.code}), not a learning record. Switch to Live classroom and share the student link; students submit there themselves.`,
+      );
+      return;
+    }
     const parts = raw
       .split(/\s+/)
       .map((part) => part.trim())
       .filter((part) => part.startsWith(LEARNING_RECORD_PREFIX));
     if (!parts.length) {
-      setStatus("No FWR1. record codes found. Paste one code per line.");
+      setStatus(
+        "This box only accepts long FWR1. learning-record codes. A short 6–12 character classroom code goes in the Live classroom tab, not here.",
+      );
       return;
     }
-    const existing = new Set(allEntries.map((entry) => entry.code));
+    const existing = new Set(entries.map((entry) => entry.code));
     const additions: CohortEntry[] = [];
     for (const code of parts) {
       const record = decodeLearningRecord(code);
@@ -315,33 +323,39 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
       return;
     }
     setRaw("");
+    setMode("offline");
     store(
       [...entries, ...additions],
-      `Added ${additions.length} record${additions.length === 1 ? "" : "s"} to the room.`,
+      `Added ${additions.length} record${additions.length === 1 ? "" : "s"} to offline records.`,
     );
   }
 
   function loadDemo() {
-    const existing = new Set(allEntries.map((entry) => entry.code));
+    const existing = new Set(entries.map((entry) => entry.code));
     const additions = demoEntries().filter((entry) => !existing.has(entry.code));
     if (!additions.length) {
+      setMode("offline");
       setStatus("The demo cohort is already loaded.");
       return;
     }
-    store([...entries, ...additions], "Demo cohort loaded. These three records are synthetic.");
+    setMode("offline");
+    store(
+      [...entries, ...additions],
+      "Demo cohort loaded into Offline records. These three records are synthetic.",
+    );
   }
 
   function remove(code: string) {
     store(
       entries.filter((entry) => entry.code !== code),
-      "Record removed from the room.",
+      "Offline record removed.",
     );
   }
 
   function clearRoom() {
     if (!entries.length) return;
     if (!window.confirm("Clear every locally imported record from this browser?")) return;
-    store([], "Local cohort room cleared. The live cohort is still loaded.");
+    store([], "Offline records cleared. The live classroom is still loaded.");
   }
 
   async function cohortRequest(body: unknown): Promise<Record<string, unknown>> {
@@ -351,7 +365,7 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
       body: JSON.stringify(body),
     });
     const data = (await response.json()) as Record<string, unknown> & { error?: string };
-    if (!response.ok) throw new Error(data.error ?? "The live cohort request failed.");
+    if (!response.ok) throw new Error(data.error ?? "The live classroom request failed.");
     return data;
   }
 
@@ -359,14 +373,19 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
     setLiveBusy(true);
     setLiveStatus("");
     try {
-      const data = await cohortRequest({ action: "create", title: liveTitle || "Fairway cohort" });
+      const data = await cohortRequest({
+        action: "create",
+        title: liveTitle || "Fairway classroom",
+      });
       const cohort = data.cohort as { code: string; title: string };
       setLive({ code: cohort.code, title: cohort.title, records: [] });
       setLiveTitle(cohort.title);
-      setLiveStatus(`Live cohort ${cohort.code} created. Share the code or student link.`);
+      setMode("live");
+      window.localStorage.setItem(LIVE_CODE_KEY, cohort.code);
+      setLiveStatus(`Live classroom ${cohort.code} created. Share the student link.`);
     } catch (error) {
       setLiveStatus(
-        error instanceof Error ? error.message : "The live cohort could not be created.",
+        error instanceof Error ? error.message : "The live classroom could not be created.",
       );
     } finally {
       setLiveBusy(false);
@@ -376,7 +395,7 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
   async function loadLive(explicit?: string) {
     const code = normalizeCohortCode(explicit ?? liveCodeInput);
     if (!code) {
-      setLiveStatus("Enter a 6–12 character live cohort code.");
+      setLiveStatus("Enter a 6–12 character classroom code.");
       return;
     }
     setLiveBusy(true);
@@ -389,16 +408,27 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
       );
       setLive({ code: cohort.code, title: cohort.title, records: incoming });
       setLiveCodeInput("");
+      setMode("live");
+      window.localStorage.setItem(LIVE_CODE_KEY, cohort.code);
       setLiveStatus(
-        `${incoming.length} record${incoming.length === 1 ? "" : "s"} loaded from live cohort ${cohort.code}.`,
+        incoming.length
+          ? `${incoming.length} submission${incoming.length === 1 ? "" : "s"} loaded from live classroom ${cohort.code}.`
+          : "",
       );
     } catch (error) {
       setLiveStatus(
-        error instanceof Error ? error.message : "The live cohort could not be loaded.",
+        error instanceof Error ? error.message : "The live classroom could not be loaded.",
       );
     } finally {
       setLiveBusy(false);
     }
+  }
+
+  function closeLive() {
+    window.localStorage.removeItem(LIVE_CODE_KEY);
+    setLive(null);
+    setLiveStatus("");
+    setMode(entries.length ? "offline" : "live");
   }
 
   async function copyText(value: string, message: string) {
@@ -431,7 +461,7 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
       "checks_answered",
       "rationale_words",
     ];
-    const rows = allEntries.map(({ record }) => {
+    const rows = activeEntries.map(({ record }) => {
       let pilotRoute = "";
       let finalRoute = "";
       try {
@@ -501,153 +531,214 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
             <em>No names. No accounts.</em>
           </h1>
           <p>
-            Students finish Mission 01 and submit their anonymous learning record. Paste codes or
-            open a live cohort to see seat mix, route decisions, terms, transfer verdicts,
-            diagnostic rates and the misconceptions worth teaching next.
+            <strong>Live classroom</strong> is the normal path: share one short code or student
+            link. <strong>Offline records</strong> is the fallback for long <code>FWR1.</code>{" "}
+            records. Those are two different codes.
           </p>
         </div>
         <div className="cohort-top-actions">
           <button type="button" onClick={loadDemo}>
-            Load demo cohort
+            Load demo
           </button>
-          <button type="button" onClick={exportCsv} disabled={!allEntries.length}>
+          <button type="button" onClick={exportCsv} disabled={!activeCount}>
             Export CSV
           </button>
           <button type="button" onClick={clearRoom} disabled={!entries.length}>
-            Clear room
+            Clear offline
           </button>
         </div>
       </header>
 
-      <section className="cohort-live">
-        <div>
-          <p className="kicker">Live cohort</p>
-          <h2>Collect across devices.</h2>
-          <p>
-            Create a live cohort code. Students enter it in their debrief or open your student link.
-            Records land here across browsers. No accounts, no names. The same code is the
-            capability, so share it like a classroom join code.
-          </p>
-        </div>
-        <div className="cohort-live-form">
-          {live ? (
-            <>
-              <div className="cohort-live-code">
-                <span>Active code</span>
-                <strong>{live.code}</strong>
-                <button
-                  type="button"
-                  onClick={() => void copyText(live.code, "Cohort code copied.")}
-                >
-                  Copy code
-                </button>
-              </div>
-              <p className="cohort-live-meta">
-                {live.title} · {live.records.length} record{live.records.length === 1 ? "" : "s"}{" "}
-                live.
-              </p>
-              <label className="cohort-live-link">
-                <span>Student link</span>
-                <input readOnly value={cohortStudentLink(live.code)} />
-                <button
-                  type="button"
-                  onClick={() =>
-                    void copyText(cohortStudentLink(live.code), "Student link copied.")
-                  }
-                >
-                  Copy link
-                </button>
-              </label>
-              <div className="cohort-live-actions">
-                <button type="button" onClick={() => void loadLive(live.code)} disabled={liveBusy}>
-                  {liveBusy ? "Refreshing…" : "Refresh records"}
-                </button>
-                <button type="button" onClick={() => setLive(null)}>
-                  Close live view
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="cohort-live-create">
+      <div className="cohort-mode" role="tablist" aria-label="Cohort mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "live"}
+          className={mode === "live" ? "on" : ""}
+          onClick={() => setMode("live")}
+        >
+          <span>Live classroom</span>
+          <em>
+            {live
+              ? `${live.records.length} submission${live.records.length === 1 ? "" : "s"}`
+              : "Set up a class"}
+          </em>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "offline"}
+          className={mode === "offline" ? "on" : ""}
+          onClick={() => setMode("offline")}
+        >
+          <span>Offline records</span>
+          <em>
+            {entries.length} long record{entries.length === 1 ? "" : "s"}
+          </em>
+        </button>
+      </div>
+
+      {mode === "live" ? (
+        <section className="cohort-live">
+          <div>
+            <p className="kicker">Live classroom</p>
+            <h2>Share one link. Collect every chair.</h2>
+            <p>
+              The short code is the classroom join code. Share the student link with the class. Each
+              student opens it, plays Mission 01, and clicks <strong>Submit to classroom</strong> at
+              the end. Submissions land here across browsers. No accounts, no names.
+            </p>
+          </div>
+          <div className="cohort-live-form">
+            {live ? (
+              <>
+                <div className="cohort-live-code">
+                  <span>Active code</span>
+                  <strong>{live.code}</strong>
+                  <button
+                    type="button"
+                    onClick={() => void copyText(live.code, "Classroom code copied.")}
+                  >
+                    Copy code
+                  </button>
+                </div>
+                <p className="cohort-live-meta">{live.title}</p>
+                <label className="cohort-live-link">
+                  <span>Student link</span>
+                  <input readOnly value={cohortStudentLink(live.code)} />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyText(cohortStudentLink(live.code), "Student link copied.")
+                    }
+                  >
+                    Copy link
+                  </button>
+                </label>
+                <div className="cohort-live-actions">
+                  <button
+                    type="button"
+                    onClick={() => void loadLive(live.code)}
+                    disabled={liveBusy}
+                  >
+                    {liveBusy ? "Refreshing…" : "Refresh submissions"}
+                  </button>
+                  <a
+                    className="cohort-test-link"
+                    href={cohortStudentLink(live.code)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Test as student ↗
+                  </a>
+                  <button type="button" onClick={closeLive}>
+                    Close live view
+                  </button>
+                </div>
+                <ol className="cohort-live-steps">
+                  <li>
+                    <b>1</b>
+                    <span>Send the student link above.</span>
+                  </li>
+                  <li>
+                    <b>2</b>
+                    <span>Student finishes and clicks Submit to classroom.</span>
+                  </li>
+                  <li>
+                    <b>3</b>
+                    <span>Click Refresh submissions here.</span>
+                  </li>
+                </ol>
+                {live.records.length === 0 ? (
+                  <p className="cohort-live-empty">
+                    No submissions yet. This is normal before students play. The short code{" "}
+                    <strong>{live.code}</strong> is not pasted into Offline records.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <div className="cohort-live-create">
+                  <label>
+                    <span>Classroom title</span>
+                    <input
+                      value={liveTitle}
+                      onChange={(event) => setLiveTitle(event.target.value)}
+                      maxLength={80}
+                      placeholder="Fairway classroom"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="mission-primary"
+                    disabled={liveBusy}
+                    onClick={() => void createLive()}
+                  >
+                    {liveBusy ? "Creating…" : "Start live classroom"}
+                  </button>
+                </div>
+                <div className="cohort-live-or">or</div>
                 <label>
-                  <span>Cohort title</span>
+                  <span>Have a live code?</span>
                   <input
-                    value={liveTitle}
-                    onChange={(event) => setLiveTitle(event.target.value)}
-                    maxLength={80}
-                    placeholder="Fairway cohort"
+                    value={liveCodeInput}
+                    onChange={(event) => setLiveCodeInput(event.target.value.toUpperCase())}
+                    maxLength={12}
+                    placeholder="e.g. K7M2QP"
+                    autoComplete="off"
+                    spellCheck={false}
                   />
                 </label>
-                <button
-                  type="button"
-                  className="mission-primary"
-                  disabled={liveBusy}
-                  onClick={() => void createLive()}
-                >
-                  {liveBusy ? "Creating…" : "Create live cohort"}
+                <button type="button" disabled={liveBusy} onClick={() => void loadLive()}>
+                  Join classroom
                 </button>
-              </div>
-              <div className="cohort-live-or">or</div>
-              <label>
-                <span>Have a live code?</span>
-                <input
-                  value={liveCodeInput}
-                  onChange={(event) => setLiveCodeInput(event.target.value.toUpperCase())}
-                  maxLength={12}
-                  placeholder="e.g. K7M2QP"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
-              <button type="button" disabled={liveBusy} onClick={() => void loadLive()}>
-                Load live cohort
-              </button>
-            </>
-          )}
-          {liveStatus ? (
-            <p className="cohort-status" role="status">
-              {liveStatus}
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="cohort-import">
-        <div>
-          <p className="kicker">Import</p>
-          <h2>Paste record codes.</h2>
-          <p>
-            One <code>FWR1.</code> code per line. The code carries the decision log, diagnostic
-            answers and transfer verdict. It carries no name, email or account id. Records stay in
-            this browser until you clear them.
-          </p>
-        </div>
-        <div className="cohort-import-form">
-          <label>
-            <span>Learning-record codes</span>
-            <textarea
-              rows={4}
-              value={raw}
-              onChange={(event) => setRaw(event.target.value)}
-              placeholder={`${LEARNING_RECORD_PREFIX}...`}
-            />
-          </label>
-          <div>
-            <button type="button" className="mission-primary" onClick={addRecords}>
-              Add records
-            </button>
-            <button type="button" onClick={loadDemo}>
-              Try demo cohort
-            </button>
+              </>
+            )}
+            {liveStatus ? (
+              <p className="cohort-status" role="status">
+                {liveStatus}
+              </p>
+            ) : null}
           </div>
-          {status ? (
-            <p className="cohort-status" role="status">
-              {status}
+        </section>
+      ) : (
+        <section className="cohort-import">
+          <div>
+            <p className="kicker">Offline records</p>
+            <h2>Paste a student's long record.</h2>
+            <p>
+              Use this only for the long <code>FWR1.</code> code a student gets from{" "}
+              <strong>Copy learning record</strong> in their debrief. Do <strong>not</strong> paste
+              the short classroom code here. The record carries the decision log, diagnostic answers
+              and transfer verdict; no name, email or account id.
             </p>
-          ) : null}
-        </div>
-      </section>
+          </div>
+          <div className="cohort-import-form">
+            <label>
+              <span>Learning-record codes</span>
+              <textarea
+                rows={4}
+                value={raw}
+                onChange={(event) => setRaw(event.target.value)}
+                placeholder={`${LEARNING_RECORD_PREFIX}...`}
+              />
+            </label>
+            <div>
+              <button type="button" className="mission-primary" onClick={addRecords}>
+                Add records
+              </button>
+              <button type="button" onClick={loadDemo}>
+                Load demo records
+              </button>
+            </div>
+            {status ? (
+              <p className="cohort-status" role="status">
+                {status}
+              </p>
+            ) : null}
+          </div>
+        </section>
+      )}
 
       {summary.total ? (
         <>
@@ -772,14 +863,14 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
             <div className="cohort-records-head">
               <div>
                 <p className="kicker">Records</p>
-                <h2>Imported runs.</h2>
+                <h2>{mode === "live" ? "Live submissions." : "Offline runs."}</h2>
               </div>
               <p>
-                {allEntries.length} record{allEntries.length === 1 ? "" : "s"} in this view.
+                {activeCount} record{activeCount === 1 ? "" : "s"} in this view.
               </p>
             </div>
             <div className="cohort-record-list">
-              {allEntries.map(({ code, record, demo, live: isLive }) => {
+              {activeEntries.map(({ code, record, demo, live: isLive }) => {
                 const decision = finalDecision(record);
                 const checks = checksForSeat(FIRST_MISSION, record.seat);
                 const correct = checks.filter(
@@ -813,7 +904,7 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
                       ) : (
                         <em>No transfer</em>
                       )}
-                      {isLive ? null : (
+                      {isLive || mode === "live" ? null : (
                         <button type="button" onClick={() => remove(code)}>
                           Remove
                         </button>
@@ -825,24 +916,13 @@ export function Cohort({ inputs }: { inputs: Inputs }) {
             </div>
           </section>
         </>
-      ) : (
-        <section className="cohort-empty">
-          <p className="kicker">Empty room</p>
-          <h2>No records yet.</h2>
-          <p>
-            Open the debrief, click <strong>Copy learning record</strong>, and paste the code into
-            the import box above. Or load the demo cohort to see the room with three synthetic runs.
-          </p>
-          <button type="button" className="mission-primary" onClick={loadDemo}>
-            Load demo cohort
-          </button>
-        </section>
-      )}
+      ) : null}
 
       <p className="cohort-footnote">
-        No student names, emails or account ids are stored. Nothing is uploaded from this room. For
-        cross-device cohort persistence, the next step is an opted-in <code>fairway_*</code>{" "}
-        Supabase table with an instructor code.
+        No student names, emails or account ids are stored. Offline records stay in this browser.
+        Live classroom submissions are stored in <code>fairway_*</code> tables using the join code
+        as the capability; that code is a classroom join code, not authentication. Do not paste the
+        join code into Offline records.
       </p>
     </div>
   );
