@@ -67,6 +67,7 @@ import { Route as ApiFairwayCoachRouteImport } from './routes/api/fairway/coach'
 import { Route as ApiFairwayCohortRouteImport } from './routes/api/fairway/cohort'
 import { Route as ApiFairwayDebriefRouteImport } from './routes/api/fairway/debrief'
 import { Route as ApiFairwayTransferRouteImport } from './routes/api/fairway/transfer'
+import { Route as ApiFairwayWorldRouteImport } from './routes/api/fairway/world'
 import { Route as ApiMeridianExplainRouteImport } from './routes/api/meridian/explain'
 import { Route as ApiMeridianFeedbackRouteImport } from './routes/api/meridian/feedback'
 import { Route as ApiReadTokenRouteImport } from './routes/api/read.$token'
@@ -361,6 +362,11 @@ const ApiFairwayTransferRoute = ApiFairwayTransferRouteImport.update({
   path: '/api/fairway/transfer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFairwayWorldRoute = ApiFairwayWorldRouteImport.update({
+  id: '/api/fairway/world',
+  path: '/api/fairway/world',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMeridianExplainRoute = ApiMeridianExplainRouteImport.update({
   id: '/api/meridian/explain',
   path: '/api/meridian/explain',
@@ -436,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/api/fairway/cohort': typeof ApiFairwayCohortRoute
   '/api/fairway/debrief': typeof ApiFairwayDebriefRoute
   '/api/fairway/transfer': typeof ApiFairwayTransferRoute
+  '/api/fairway/world': typeof ApiFairwayWorldRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -498,6 +505,7 @@ export interface FileRoutesByTo {
   '/api/fairway/cohort': typeof ApiFairwayCohortRoute
   '/api/fairway/debrief': typeof ApiFairwayDebriefRoute
   '/api/fairway/transfer': typeof ApiFairwayTransferRoute
+  '/api/fairway/world': typeof ApiFairwayWorldRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -562,6 +570,7 @@ export interface FileRoutesById {
   '/api/fairway/cohort': typeof ApiFairwayCohortRoute
   '/api/fairway/debrief': typeof ApiFairwayDebriefRoute
   '/api/fairway/transfer': typeof ApiFairwayTransferRoute
+  '/api/fairway/world': typeof ApiFairwayWorldRoute
   '/api/meridian/explain': typeof ApiMeridianExplainRoute
   '/api/meridian/feedback': typeof ApiMeridianFeedbackRoute
   '/api/read/$token': typeof ApiReadTokenRoute
@@ -627,6 +636,7 @@ export interface FileRouteTypes {
     | '/api/fairway/cohort'
     | '/api/fairway/debrief'
     | '/api/fairway/transfer'
+    | '/api/fairway/world'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -689,6 +699,7 @@ export interface FileRouteTypes {
     | '/api/fairway/cohort'
     | '/api/fairway/debrief'
     | '/api/fairway/transfer'
+    | '/api/fairway/world'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -752,6 +763,7 @@ export interface FileRouteTypes {
     | '/api/fairway/cohort'
     | '/api/fairway/debrief'
     | '/api/fairway/transfer'
+    | '/api/fairway/world'
     | '/api/meridian/explain'
     | '/api/meridian/feedback'
     | '/api/read/$token'
@@ -813,6 +825,7 @@ export interface RootRouteChildren {
   ApiFairwayCohortRoute: typeof ApiFairwayCohortRoute
   ApiFairwayDebriefRoute: typeof ApiFairwayDebriefRoute
   ApiFairwayTransferRoute: typeof ApiFairwayTransferRoute
+  ApiFairwayWorldRoute: typeof ApiFairwayWorldRoute
   ApiMeridianExplainRoute: typeof ApiMeridianExplainRoute
   ApiMeridianFeedbackRoute: typeof ApiMeridianFeedbackRoute
   ApiReadTokenRoute: typeof ApiReadTokenRoute
@@ -1226,6 +1239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFairwayTransferRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/fairway/world': {
+      id: '/api/fairway/world'
+      path: '/api/fairway/world'
+      fullPath: '/api/fairway/world'
+      preLoaderRoute: typeof ApiFairwayWorldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/meridian/explain': {
       id: '/api/meridian/explain'
       path: '/api/meridian/explain'
@@ -1322,6 +1342,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFairwayCohortRoute: ApiFairwayCohortRoute,
   ApiFairwayDebriefRoute: ApiFairwayDebriefRoute,
   ApiFairwayTransferRoute: ApiFairwayTransferRoute,
+  ApiFairwayWorldRoute: ApiFairwayWorldRoute,
   ApiMeridianExplainRoute: ApiMeridianExplainRoute,
   ApiMeridianFeedbackRoute: ApiMeridianFeedbackRoute,
   ApiReadTokenRoute: ApiReadTokenRoute,

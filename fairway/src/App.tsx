@@ -23,6 +23,10 @@ const Cursor = lazy(() => import("./components/Cursor").then((mod) => ({ default
 const Cohort = lazy(() => import("./pages/Cohort").then((mod) => ({ default: mod.Cohort })));
 const Landing = lazy(() => import("./pages/Landing").then((mod) => ({ default: mod.Landing })));
 const Mission = lazy(() => import("./pages/Mission").then((mod) => ({ default: mod.Mission })));
+const World = lazy(() => import("./pages/World").then((mod) => ({ default: mod.World })));
+const WorldLanding = lazy(() =>
+  import("./pages/WorldLanding").then((mod) => ({ default: mod.WorldLanding })),
+);
 const Rooms = lazy(() => import("./pages/Rooms").then((mod) => ({ default: mod.Rooms })));
 
 function pageFromHash(): PageId {
@@ -47,7 +51,11 @@ export default function App() {
   const workbook = isWorkbookLane(lane);
   const baseSim = useMemo(() => simulate(BASELINE), []);
   const sim =
-    page === "mission" || page === "home" || page === "cohort"
+    page === "mission" ||
+    page === "home" ||
+    page === "cohort" ||
+    page === "case" ||
+    page === "world"
       ? baseSim
       : !workbook && planning
         ? planning
@@ -142,7 +150,12 @@ export default function App() {
     setSeat("buyer");
   }
 
-  const simulator = page === "home" || page === "mission" || page === "cohort";
+  const simulator =
+    page === "home" ||
+    page === "mission" ||
+    page === "cohort" ||
+    page === "world" ||
+    page === "case";
 
   return (
     <div className={`shell ${simulator ? "shell-sim" : ""}`}>
@@ -196,8 +209,18 @@ export default function App() {
 
       <main id="main" key={page} className="room-stage">
         {page === "home" && (
-          <Suspense fallback={<p className="boot-error">Opening the simulator.</p>}>
+          <Suspense fallback={<p className="boot-error">Opening the world.</p>}>
+            <WorldLanding inputs={inputs} />
+          </Suspense>
+        )}
+        {page === "case" && (
+          <Suspense fallback={<p className="boot-error">Opening the guided case.</p>}>
             <Landing inputs={inputs} />
+          </Suspense>
+        )}
+        {page === "world" && (
+          <Suspense fallback={<p className="boot-error">Opening your desk.</p>}>
+            <World inputs={inputs} />
           </Suspense>
         )}
         {page === "lane" && (
@@ -213,27 +236,32 @@ export default function App() {
             <Cohort inputs={inputs} />
           </Suspense>
         )}
-        {page !== "home" && page !== "mission" && page !== "lane" && page !== "cohort" && (
-          <Suspense fallback={<p className="boot-error">Opening the next room.</p>}>
-            <Rooms
-              page={page}
-              inputs={inputs}
-              sim={sim}
-              route={route}
-              seat={seat}
-              scenarioId={scenarioId}
-              onRoute={setRoute}
-              onSeat={setSeat}
-              onPatch={patch}
-              onReset={() => {
-                setInputs(BASELINE);
-                setScenarioId(null);
-                setRoute("direct");
-              }}
-              onScenario={applyScenario}
-            />
-          </Suspense>
-        )}
+        {page !== "home" &&
+          page !== "case" &&
+          page !== "world" &&
+          page !== "mission" &&
+          page !== "lane" &&
+          page !== "cohort" && (
+            <Suspense fallback={<p className="boot-error">Opening the next room.</p>}>
+              <Rooms
+                page={page}
+                inputs={inputs}
+                sim={sim}
+                route={route}
+                seat={seat}
+                scenarioId={scenarioId}
+                onRoute={setRoute}
+                onSeat={setSeat}
+                onPatch={patch}
+                onReset={() => {
+                  setInputs(BASELINE);
+                  setScenarioId(null);
+                  setRoute("direct");
+                }}
+                onScenario={applyScenario}
+              />
+            </Suspense>
+          )}
       </main>
 
       {!simulator && (

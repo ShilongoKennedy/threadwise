@@ -5,16 +5,17 @@ export function SimHeader({ inputs }: { inputs: Inputs }) {
   return (
     <header className="sim-header">
       <a className="sim-brand" href="#/">
-        <span>Supply-chain simulator</span>
+        <span>Trade-career world</span>
         <strong>Fairway</strong>
       </a>
       <nav aria-label="Simulator links">
-        <a href="#/mission">Mission 01</a>
+        <a href="#/">World</a>
+        <a href="#/case">Guided case</a>
         <a href="#/cohort">Cohort</a>
         <a href={laneHref("/lane", inputs)}>The lane</a>
         <a href={laneHref("/method", inputs)}>Method</a>
       </nav>
-      <p>A teaching desk, not a live customs quote.</p>
+      <p>A living trade world, not a mission.</p>
     </header>
   );
 }

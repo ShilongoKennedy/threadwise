@@ -70,3 +70,8 @@ production callback too, for example
 `https://threadwise-beta.vercel.app/auth/callback`. The app now uses Supabase's
 Google OAuth directly; it does not require
 Lovable, GitHub, or Vercel to run locally.
+
+
+## Fairway World
+
+Fairway now opens on a persistent, AI-run career sandbox. Choose Supplier, Buyer or Middleman, then either found a small firm or join a company and climb from Analyst to Director. The world engine owns cash, authority, contracts, time and promotion; the AI World Director generates market events, opportunities, counterparties and bounded consequences for free-form actions. The locked Namibia–Finland mission remains available as the guided case.

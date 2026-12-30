@@ -40,6 +40,18 @@ const BEATS: Record<
     body: () =>
       "Namibia chilled beef to Helsinki by sea, via Rotterdam, stays on the Day 1 workbook. The freight proxies, unit values, exchange rate, and duty rule are written below.",
   },
+  world: {
+    kicker: "World",
+    title: "The desk is live.",
+    body: () =>
+      "A persistent career sandbox: choose a chair, choose a way in, and let the AI-run market answer.",
+  },
+  case: {
+    kicker: "Guided case",
+    title: "The locked Namibia–Finland case is still here.",
+    body: () =>
+      "The workbook mission remains as the guided reference layer. The world is the open desk.",
+  },
   mission: {
     kicker: "06 · First mission",
     title: "Sit in a chair, make a decision, and watch the volume change the answer.",

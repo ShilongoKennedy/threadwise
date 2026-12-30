@@ -144,3 +144,25 @@ The left story panel, the spatial callout, and the ledger running total use `cos
 - The feeder wake is softer and shorter than the old bright strip, and it can still read as a thin trail.
 - Air ground is less yellow than before, and the horizon is in frame, but the desert grade is still warm.
 - Namibia close imagery is quieter than the old neon orange; some dune colour is now a little grey.
+
+
+## Fairway World (v6)
+
+The product front is now a persistent career sandbox, not Mission 01.
+
+- `src/world/types.ts`: seats, firms, lanes, opportunities, contracts, news, save state.
+- `src/world/data.ts`: three seats, three lanes, nine companies, founder/employee starts, salary/authority ladder, seeded first offers.
+- `src/world/engine.ts`: deterministic ledger, contract settlement, salary, authority, promotion, save/load, AI turn application and bounded effects.
+- `src/world/WorldAtlas.tsx`: live atlas with lanes and open-opportunity markers.
+- `src/pages/WorldLanding.tsx`: the new default entry at `/#/`: seat, founder/employee, company, name, continue.
+- `src/pages/World.tsx`: the desk at `/#/world`: map, Director, quick actions, free-form action, offers, contracts, career and feed.
+- `src/components/SimHeader.tsx`: World is primary; the old mission is `Guided case` at `#/case`.
+- `src/lib/fairway/world.server.ts` + `src/routes/api/fairway/world.ts`: World Director endpoint using the existing DeepSeek route.
+- `src/lib/fairway/world.test.ts`: engine tests.
+
+Design rules:
+- The AI owns narrative, news, new offers and bounded consequences. It does not own money, time, authority, contracts or promotions.
+- The engine clamps cash, authority, volume, prices, days and market moves. The client fallback still advances time if the Director fails.
+- The world is single-player and guest-first for now. The save is `fairway:v1:world:save` in local storage; no gameplay cloud table is used.
+- The beef lane is anchored to the locked workbook; coffee and seafood are clearly labelled scenario lanes.
+- The old guided mission and cohort room remain available as the reference/teaching layer.

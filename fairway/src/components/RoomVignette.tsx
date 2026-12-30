@@ -10,6 +10,8 @@ const CAPTION: Record<Exclude<PageId, "home">, string> = {
   desk: "Buyer, exporter, and hub read the same lane from three seats.",
   lab: "A shock changes the kilos and the cash. The lane stays.",
   method: "This is the locked workbook lane. Other lanes are planning cases.",
+  world: "The live world map and open desk sit in Fairway World.",
+  case: "The guided Namibia–Finland case is kept as the reference layer.",
   mission: "The first mission loads here after the UI mount.",
   lane: "The locked lane story is kept as the reference layer.",
   cohort: "The cohort room reads anonymous learning-record codes.",
@@ -27,6 +29,8 @@ function topicLine(page: Exclude<PageId, "home">, sim: Simulation, route: RouteI
   if (page === "desk") return `${dest.city} buyer · ${origin.plant.name} · ${sim.hubName}`;
   if (page === "lab")
     return `${sim.inputs.annualMt} t · ${sim.cheaper === "direct" ? "Direct cheaper" : "Hub cheaper"}`;
+  if (page === "world") return "Fairway World · live desk";
+  if (page === "case") return "Guided case · locked workbook";
   if (page === "mission") return "First mission · 12 MT → 44 MT";
   if (page === "lane") return "Locked lane · editorial reference";
   if (page === "cohort") return "Cohort room · learning records";

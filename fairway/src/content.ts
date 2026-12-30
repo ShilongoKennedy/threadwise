@@ -108,13 +108,15 @@ export const SEAT_COPY: Record<Seat, { label: string; short: string; question: s
 };
 
 export const PAGES = [
-  { id: "home", path: "/", index: "00", label: "Fairway" },
+  { id: "home", path: "/", index: "00", label: "World" },
   { id: "economics", path: "/economics", index: "01", label: "Costs" },
   { id: "incoterms", path: "/incoterms", index: "02", label: "Who pays" },
   { id: "desk", path: "/desk", index: "03", label: "Three seats" },
   { id: "lab", path: "/lab", index: "04", label: "Shocks" },
   { id: "method", path: "/method", index: "05", label: "Method" },
-  { id: "mission", path: "/mission", index: "06", label: "Mission" },
+  { id: "world", path: "/world", index: "05a", label: "Desk" },
+  { id: "case", path: "/case", index: "05b", label: "Guided case" },
+  { id: "mission", path: "/mission", index: "06", label: "Case mission" },
   { id: "lane", path: "/lane", index: "07", label: "The lane" },
   { id: "cohort", path: "/cohort", index: "08", label: "Cohort" },
 ] as const;
@@ -155,12 +157,14 @@ export const ROOMS = [
 ] as const;
 
 export const PAGE_TITLE: Record<(typeof PAGES)[number]["id"], string> = {
-  home: "Fairway · Choose the chair",
+  home: "Fairway World · Choose your chair",
   economics: "Costs · Fairway",
   incoterms: "Who pays · Fairway",
   desk: "Three seats · Fairway",
   lab: "Shocks · Fairway",
   method: "Method · Fairway",
+  world: "Fairway World · Live desk",
+  case: "Guided case · Fairway",
   mission: "Mission 01 · Fairway",
   lane: "The locked lane · Fairway",
   cohort: "Cohort room · Fairway",
