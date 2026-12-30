@@ -116,6 +116,7 @@ export const PAGES = [
   { id: "method", path: "/method", index: "05", label: "Method" },
   { id: "mission", path: "/mission", index: "06", label: "Mission" },
   { id: "lane", path: "/lane", index: "07", label: "The lane" },
+  { id: "cohort", path: "/cohort", index: "08", label: "Cohort" },
 ] as const;
 
 export type PageId = (typeof PAGES)[number]["id"];
@@ -162,4 +163,5 @@ export const PAGE_TITLE: Record<(typeof PAGES)[number]["id"], string> = {
   method: "Method · Fairway",
   mission: "Mission 01 · Fairway",
   lane: "The locked lane · Fairway",
+  cohort: "Cohort room · Fairway",
 };

@@ -6,8 +6,9 @@ This copy is the Fairway sub-app inside Threadwise. Threadwise builds it to
 `public/fairway` and serves it at `/fairway`; Mission 01 opens on a seat-first
 landing and plays Producer, Buyer and Intermediary seats in a 3D control room
 with local guest progress, a day-level cycle, counterparty negotiation, a stress
-lab, a transfer bench and a seat-exchange link. The editorial workbook story is
-at `/fairway/#/lane`. The standalone instructions below still work for model and
+lab, a transfer bench, a seat-exchange link and an instructor cohort room at
+`/fairway/#/cohort` with optional live cohorts backed by the `fairway_*` tables.
+The editorial workbook story is at `/fairway/#/lane`. The standalone instructions below still work for model and
 visual work.
 
 ## Run locally

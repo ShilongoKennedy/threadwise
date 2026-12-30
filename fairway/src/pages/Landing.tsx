@@ -12,7 +12,9 @@ import {
   clearChallenge,
   decodeChallenge,
   missionSavedFlags,
+  normalizeCohortCode,
   writeChallenge,
+  writeCohortCode,
   type MissionChallenge,
   type MissionRole,
 } from "../missions";
@@ -24,6 +26,7 @@ export function Landing({ inputs }: { inputs: Inputs }) {
     intermediary: false,
   });
   const [challenge, setChallenge] = useState<MissionChallenge | null>(null);
+  const [cohortCode, setCohortCode] = useState<string | null>(null);
   const hero = useMemo(
     () =>
       buildMissionState(FIRST_MISSION, "producer", [], {
@@ -35,13 +38,16 @@ export function Landing({ inputs }: { inputs: Inputs }) {
 
   useEffect(() => {
     setSaved(missionSavedFlags());
-    const raw = new URLSearchParams(window.location.search).get("challenge");
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("challenge");
     if (raw) setChallenge(decodeChallenge(raw));
+    setCohortCode(normalizeCohortCode(params.get("cohort")));
   }, []);
 
   function start(seat: MissionRole) {
     if (challenge && seat === challenge.toSeat) writeChallenge(challenge);
     else clearChallenge();
+    writeCohortCode(cohortCode);
     beginMissionSeat(seat);
     window.location.hash = "/mission";
   }
@@ -64,6 +70,12 @@ export function Landing({ inputs }: { inputs: Inputs }) {
             Namibia chilled beef to Helsinki through Rotterdam. Start with 12 MT. End with the
             decision that makes 44 MT work — or fail. No points. Evidence of mastery.
           </p>
+          {cohortCode ? (
+            <p className="landing-cohort-note">
+              This run is linked to cohort <strong>{cohortCode}</strong>. Submit it from the debrief
+              when you finish.
+            </p>
+          ) : null}
           {challenge ? (
             <aside className="landing-challenge">
               <p className="kicker">

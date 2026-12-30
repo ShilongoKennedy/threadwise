@@ -20,6 +20,7 @@ import { modeFor, productById } from "./products";
 import { Home } from "./pages/Home";
 
 const Cursor = lazy(() => import("./components/Cursor").then((mod) => ({ default: mod.Cursor })));
+const Cohort = lazy(() => import("./pages/Cohort").then((mod) => ({ default: mod.Cohort })));
 const Landing = lazy(() => import("./pages/Landing").then((mod) => ({ default: mod.Landing })));
 const Mission = lazy(() => import("./pages/Mission").then((mod) => ({ default: mod.Mission })));
 const Rooms = lazy(() => import("./pages/Rooms").then((mod) => ({ default: mod.Rooms })));
@@ -46,7 +47,7 @@ export default function App() {
   const workbook = isWorkbookLane(lane);
   const baseSim = useMemo(() => simulate(BASELINE), []);
   const sim =
-    page === "mission" || page === "home"
+    page === "mission" || page === "home" || page === "cohort"
       ? baseSim
       : !workbook && planning
         ? planning
@@ -141,7 +142,7 @@ export default function App() {
     setSeat("buyer");
   }
 
-  const simulator = page === "home" || page === "mission";
+  const simulator = page === "home" || page === "mission" || page === "cohort";
 
   return (
     <div className={`shell ${simulator ? "shell-sim" : ""}`}>
@@ -152,7 +153,7 @@ export default function App() {
         </Suspense>
       ) : null}
       <a className="skip" href="#main">
-        {simulator ? 'Skip to the simulator' : 'Skip to the lane'}
+        {simulator ? "Skip to the simulator" : "Skip to the lane"}
       </a>
       {!simulator && (
         <header className="mast">
@@ -207,7 +208,12 @@ export default function App() {
             <Mission inputs={inputs} />
           </Suspense>
         )}
-        {page !== "home" && page !== "mission" && page !== "lane" && (
+        {page === "cohort" && (
+          <Suspense fallback={<p className="boot-error">Opening the cohort room.</p>}>
+            <Cohort inputs={inputs} />
+          </Suspense>
+        )}
+        {page !== "home" && page !== "mission" && page !== "lane" && page !== "cohort" && (
           <Suspense fallback={<p className="boot-error">Opening the next room.</p>}>
             <Rooms
               page={page}

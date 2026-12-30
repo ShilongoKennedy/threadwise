@@ -10,6 +10,7 @@ export function SimHeader({ inputs }: { inputs: Inputs }) {
       </a>
       <nav aria-label="Simulator links">
         <a href="#/mission">Mission 01</a>
+        <a href="#/cohort">Cohort</a>
         <a href={laneHref("/lane", inputs)}>The lane</a>
         <a href={laneHref("/method", inputs)}>Method</a>
       </nav>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CohortSubmit } from "../components/CohortSubmit";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { MissionCoach, MissionDebriefCoach } from "../components/MissionCoach";
 import {
@@ -23,15 +24,19 @@ import {
   buildMissionState,
   challengeLink,
   checksForSeat,
+  encodeLearningRecord,
   evaluateMastery,
   factsForRole,
   freshProgress,
   isMissionRole,
+  learningRecordNote,
   makeChallenge,
+  makeLearningRecord,
   missionSavedFlags,
   missionStateForPhase,
   negotiate,
   readChallenge,
+  readCohortCode,
   readLastMissionSeat,
   readMissionProgress,
   writeMissionProgress,
@@ -385,6 +390,16 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
         check.options.find((option) => option.id === chosen)?.label ?? "unanswered";
       lines.push(`- ${check.prompt} — ${chosenLabel}`);
     }
+    if (progress.transfer) {
+      lines.push(
+        "",
+        "## Transfer bench",
+        `- Case: ${progress.transfer.caseId}`,
+        `- Chosen route: ${progress.transfer.choice}`,
+        `- Model route: ${progress.transfer.expectedRoute}`,
+        `- Verdict: ${progress.transfer.verdict}`,
+      );
+    }
     if (challenge) {
       lines.push(
         "",
@@ -394,6 +409,11 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
       );
     }
     lines.push(
+      "",
+      "## Learning record",
+      encodeLearningRecord(makeLearningRecord(progress, progress.startedAt)),
+      "",
+      learningRecordNote(),
       "",
       "## Evidence",
       ...FIRST_MISSION.sources.map(
@@ -409,6 +429,23 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
     anchor.download = `fairway-mission-01-${seat}.md`;
     anchor.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function copyRecord() {
+    if (!progress) return;
+    const code = encodeLearningRecord(makeLearningRecord(progress, progress.startedAt));
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        setChallengeStatus(
+          "Learning record copied. Send the code to your instructor. It contains no name or account id.",
+        );
+      } else {
+        setChallengeStatus(code);
+      }
+    } catch {
+      setChallengeStatus(code);
+    }
   }
 
   async function copyChallenge() {
@@ -480,6 +517,9 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
         ? challengeFrom.sim.direct.landedPerSaleableKg
         : challengeFrom.sim.hub.landedPerSaleableKg
       : null;
+    const learningRecordCode = encodeLearningRecord(
+      makeLearningRecord(progress, progress.startedAt),
+    );
     return (
       <div className="sim-page debrief-page">
         <SimHeader inputs={inputs} />
@@ -507,6 +547,9 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
             </button>
             <button type="button" onClick={downloadMemo}>
               Download decision memo
+            </button>
+            <button type="button" onClick={() => void copyRecord()}>
+              Copy learning record
             </button>
           </div>
         </header>
@@ -562,7 +605,12 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                 </p>
               </section>
             ) : null}
-            <TransferBench />
+            <TransferBench
+              onResult={(result) =>
+                updateProgress((currentValue) => ({ ...currentValue, transfer: result }))
+              }
+            />
+            <CohortSubmit recordCode={learningRecordCode} initialCode={readCohortCode()} />
             <MissionChecks
               checks={checks}
               answers={progress.checks}

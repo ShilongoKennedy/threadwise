@@ -129,8 +129,18 @@ export interface MissionProgress {
   phase: MissionPhaseId;
   decisions: MissionDecision[];
   checks: Record<string, string>;
+  transfer?: MissionTransferResult;
   startedAt: number;
   updatedAt: number;
+}
+
+export interface MissionTransferResult {
+  caseId: string;
+  choice: "direct" | "hub";
+  choiceCorrect: boolean;
+  expectedRoute: "direct" | "hub";
+  verdict: "sound" | "partial" | "unsupported";
+  at: number;
 }
 
 export interface MissionMasteryEntry {

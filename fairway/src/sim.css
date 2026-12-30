@@ -1533,3 +1533,481 @@
   .challenge-runs { grid-template-columns: 1fr; }
   .challenge-status { padding: 0 20px 10px; }
 }
+
+/* Cohort room */
+
+.cohort-page {
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 78% 0%, rgba(226, 164, 141, 0.12), transparent 34%),
+    var(--sea);
+  color: #f5f2eb;
+}
+.cohort-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 44px 44px 30px;
+}
+.cohort-top .kicker { color: #e2a48d; }
+.cohort-top h1 {
+  color: #f5f2eb;
+  font-size: clamp(52px, 6vw, 96px);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  margin: 12px 0 18px;
+}
+.cohort-top h1 em {
+  display: block;
+  color: #e2a48d;
+  font-style: italic;
+}
+.cohort-top p:last-child {
+  max-width: 68ch;
+  color: #a9b8c0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cohort-top-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.cohort-top-actions button,
+.cohort-import-form button:not(.mission-primary),
+.cohort-record-meta button {
+  border: 1px solid rgba(245, 242, 235, 0.22);
+  color: #d7e0e4;
+  padding: 9px 11px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cohort-top-actions button:hover,
+.cohort-import-form button:hover,
+.cohort-record-meta button:hover { border-color: #e2a48d; color: #fff; }
+.cohort-top-actions button:disabled,
+.cohort-import-form button:disabled { opacity: 0.35; cursor: not-allowed; }
+.cohort-import {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px;
+  max-width: 1480px;
+  margin: 0 auto 22px;
+  padding: 26px 44px;
+  border-top: 1px solid rgba(245, 242, 235, 0.13);
+  border-bottom: 1px solid rgba(245, 242, 235, 0.13);
+  background: rgba(12, 20, 28, 0.56);
+}
+.cohort-import .kicker { color: #e2a48d; }
+.cohort-import h2,
+.cohort-misses h2,
+.cohort-records h2,
+.cohort-empty h2 {
+  margin: 6px 0 10px;
+  color: #f5f2eb;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 0.92;
+}
+.cohort-import p:last-child,
+.cohort-misses p:last-child,
+.cohort-empty p {
+  color: #a9b8c0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cohort-import code,
+.cohort-footnote code {
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.cohort-import-form label { display: block; }
+.cohort-import-form label > span,
+.cohort-import-form label { color: #8c9da6; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; }
+.cohort-import-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px;
+  background: rgba(245, 242, 235, 0.06);
+  border: 1px solid rgba(245, 242, 235, 0.18);
+  color: #f5f2eb;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.cohort-import-form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cohort-page .mission-primary {
+  background: #e2a48d;
+  border-color: #e2a48d;
+  color: #101820;
+}
+.cohort-page .mission-primary:hover { background: #f5f2eb; border-color: #f5f2eb; }
+.cohort-import-form .mission-primary { padding: 9px 12px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
+.cohort-status { margin-top: 10px; color: #e2a48d; font-family: var(--mono); font-size: 10px; line-height: 1.4; }
+.cohort-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 0 44px;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.13);
+}
+.cohort-stat {
+  padding: 20px 18px;
+  border-right: 1px solid rgba(245, 242, 235, 0.11);
+}
+.cohort-stat:first-child { border-left: 1px solid rgba(245, 242, 235, 0.11); }
+.cohort-stat span {
+  display: block;
+  color: #84959e;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cohort-stat strong {
+  display: block;
+  margin-top: 7px;
+  color: #f5f2eb;
+  font-family: var(--serif);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 0.9;
+}
+.cohort-stat em {
+  display: block;
+  margin-top: 8px;
+  color: #7f919a;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1.35;
+}
+.cohort-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  max-width: 1480px;
+  margin: 22px auto 0;
+  padding: 0 44px;
+}
+.cohort-dist {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(245, 242, 235, 0.13);
+  background: rgba(12, 20, 28, 0.58);
+}
+.cohort-dist h3 {
+  margin-bottom: 14px;
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cohort-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(50px, 1fr) 26px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.cohort-bar-row span { color: #b4c1c8; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cohort-bar { height: 5px; background: rgba(245, 242, 235, 0.1); overflow: hidden; }
+.cohort-bar i { display: block; height: 100%; background: #e2a48d; }
+.cohort-bar-row b { color: #f5f2eb; font-family: var(--mono); font-size: 11px; font-weight: 500; text-align: right; }
+.cohort-role-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(245, 242, 235, 0.1);
+}
+.cohort-role-row span { color: #b4c1c8; font-size: 11px; }
+.cohort-role-row b { color: #f5f2eb; font-family: var(--mono); font-size: 11px; font-weight: 500; }
+.cohort-role-row em { grid-column: 1 / -1; color: #7f919a; font-family: var(--mono); font-size: 8px; font-style: normal; text-transform: uppercase; }
+.cohort-small { color: #7a858d; font-size: 10px; line-height: 1.45; margin-top: 8px; }
+.cohort-misses {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px;
+  max-width: 1480px;
+  margin: 22px auto 0;
+  padding: 30px 44px;
+  border-top: 1px solid rgba(245, 242, 235, 0.13);
+}
+.cohort-miss-list { margin-top: 12px; border-top: 1px solid rgba(245, 242, 235, 0.11); }
+.cohort-miss-list article { padding: 12px 0; border-bottom: 1px solid rgba(245, 242, 235, 0.1); }
+.cohort-miss-list span {
+  display: block;
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cohort-miss-list strong { display: block; margin-top: 5px; color: #dce5e9; font-family: var(--serif); font-size: 21px; font-weight: 400; line-height: 1.1; }
+.cohort-records {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 26px 44px 46px;
+  border-top: 1px solid rgba(245, 242, 235, 0.13);
+}
+.cohort-records-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 16px; }
+.cohort-records-head .kicker { color: #e2a48d; }
+.cohort-records-head p:last-child { color: #7f919a; font-family: var(--mono); font-size: 9px; }
+.cohort-record-list { border-top: 1px solid rgba(245, 242, 235, 0.11); }
+.cohort-record-list article {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.1);
+}
+.cohort-record-list article > div:first-child span {
+  display: block;
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cohort-record-list article > div:first-child strong {
+  display: block;
+  margin-top: 5px;
+  color: #e4ebee;
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1;
+}
+.cohort-record-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.cohort-record-meta em {
+  color: #9fb0b9;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-style: normal;
+  text-transform: uppercase;
+}
+.cohort-record-meta em.is-sound { color: #7fbfa4; }
+.cohort-record-meta em.is-partial { color: #e2a48d; }
+.cohort-record-meta em.is-unsupported { color: #d67b6b; }
+.cohort-record-meta button { padding: 6px 8px; font-size: 8px; }
+.cohort-empty {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 60px 44px;
+  border-top: 1px solid rgba(245, 242, 235, 0.13);
+}
+.cohort-empty .kicker { color: #e2a48d; }
+.cohort-empty h2 { font-size: clamp(40px, 5vw, 66px); }
+.cohort-empty p { max-width: 60ch; }
+.cohort-empty .mission-primary { margin-top: 14px; }
+.cohort-footnote {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 18px 44px 44px;
+  color: #667780;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1180px) {
+  .cohort-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 24px; }
+  .cohort-grid { grid-template-columns: 1fr 1fr; padding: 0 24px; }
+  .cohort-top, .cohort-import, .cohort-misses, .cohort-records, .cohort-empty, .cohort-footnote { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 980px) {
+  .cohort-top { flex-direction: column; align-items: flex-start; padding: 30px 20px 22px; }
+  .cohort-top-actions { justify-content: flex-start; }
+  .cohort-import, .cohort-misses { grid-template-columns: 1fr; gap: 20px; padding: 22px 20px; }
+  .cohort-stats { grid-template-columns: 1fr 1fr; padding: 0 20px; }
+  .cohort-grid { grid-template-columns: 1fr; padding: 0 20px; }
+  .cohort-records, .cohort-empty, .cohort-footnote { padding-left: 20px; padding-right: 20px; }
+}
+@media (max-width: 640px) {
+  .cohort-top h1 { font-size: 56px; }
+  .cohort-stat { padding: 16px 12px; }
+  .cohort-stat strong { font-size: 32px; }
+  .cohort-record-list article { align-items: flex-start; flex-direction: column; }
+  .cohort-record-meta { justify-content: flex-start; }
+  .cohort-records-head { flex-direction: column; align-items: flex-start; }
+}
+
+/* Live cohort and student submission */
+
+.landing-cohort-note {
+  max-width: 760px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-left: 2px solid #e2a48d;
+  background: rgba(7, 16, 24, 0.72);
+  color: #c8d3d8;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.landing-cohort-note strong { color: #e2a48d; }
+.cohort-live {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px;
+  max-width: 1480px;
+  margin: 0 auto 22px;
+  padding: 26px 44px;
+  border-top: 1px solid rgba(226, 164, 141, 0.28);
+  border-bottom: 1px solid rgba(245, 242, 235, 0.13);
+  background: rgba(12, 20, 28, 0.58);
+}
+.cohort-live .kicker { color: #e2a48d; }
+.cohort-live h2 {
+  margin: 6px 0 10px;
+  color: #f5f2eb;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 0.92;
+}
+.cohort-live p:last-child {
+  color: #a9b8c0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cohort-live-form { display: flex; flex-direction: column; gap: 9px; }
+.cohort-live-form label {
+  display: block;
+  color: #8c9da6;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cohort-live-form input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  background: rgba(245, 242, 235, 0.06);
+  border: 1px solid rgba(245, 242, 235, 0.18);
+  color: #f5f2eb;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.cohort-live-form button:not(.mission-primary) {
+  border: 1px solid rgba(245, 242, 235, 0.22);
+  color: #d7e0e4;
+  padding: 9px 11px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+}
+.cohort-live-form button:hover { border-color: #e2a48d; color: #fff; }
+.cohort-live-form button:disabled { opacity: 0.4; cursor: not-allowed; }
+.cohort-live-form .mission-primary {
+  background: #e2a48d;
+  border-color: #e2a48d;
+  color: #101820;
+  padding: 9px 12px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+}
+.cohort-live-create { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.cohort-live-create button { align-self: end; }
+.cohort-live-or { color: #667780; font-family: var(--mono); font-size: 8px; text-transform: uppercase; }
+.cohort-live-code { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+.cohort-live-code span {
+  color: #8c9da6;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cohort-live-code strong {
+  color: #f5f2eb;
+  font-family: var(--mono);
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.cohort-live-code button { margin-left: auto; }
+.cohort-live-meta { color: #9fb0b9; font-size: 11px; line-height: 1.4; }
+.cohort-live-link { display: grid !important; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.cohort-live-link span { align-self: center; }
+.cohort-live-link input { margin-top: 0 !important; }
+.cohort-live-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cohort-submit {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 22px;
+  margin-bottom: 18px;
+  padding: 20px 22px;
+  border: 1px solid rgba(16, 24, 32, 0.16);
+  border-left: 3px solid #b24a28;
+  background: #f3efe6;
+  color: #101820;
+}
+.cohort-submit .kicker { color: #b24a28; }
+.cohort-submit h2 {
+  margin: 5px 0 8px;
+  color: #101820;
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 0.92;
+}
+.cohort-submit p:last-child {
+  color: #4c5862;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cohort-submit-form { display: flex; flex-direction: column; gap: 8px; }
+.cohort-submit-form label {
+  display: block;
+  color: #697782;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cohort-submit-form input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 9px 10px;
+  border: 1px solid rgba(16, 24, 32, 0.22);
+  background: #fbf9f4;
+  color: #101820;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.cohort-submit-form .mission-primary {
+  align-self: flex-start;
+  padding: 9px 12px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cohort-submit-status { color: #4c5862; font-family: var(--mono); font-size: 10px; line-height: 1.4; }
+
+@media (max-width: 980px) {
+  .cohort-live { grid-template-columns: 1fr; gap: 20px; padding: 22px 20px; }
+  .cohort-submit { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .cohort-live-create { grid-template-columns: 1fr; }
+  .cohort-live-link { grid-template-columns: 1fr; }
+}

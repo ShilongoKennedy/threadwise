@@ -1,5 +1,10 @@
 import { useMemo, useState } from "react";
-import { TRANSFER_CASES, TRANSFER_DEFAULT_CASE, type TransferCase } from "../missions";
+import {
+  TRANSFER_CASES,
+  TRANSFER_DEFAULT_CASE,
+  type MissionTransferResult,
+  type TransferCase,
+} from "../missions";
 import { mt } from "../format";
 
 interface TransferReply {
@@ -23,7 +28,11 @@ const VERDICT_LABEL: Record<TransferReply["verdict"], string> = {
   unsupported: "Not supported",
 };
 
-export function TransferBench() {
+export function TransferBench({
+  onResult,
+}: {
+  onResult?: (result: MissionTransferResult) => void;
+}) {
   const [caseId, setCaseId] = useState(TRANSFER_DEFAULT_CASE.id);
   const [choice, setChoice] = useState<"direct" | "hub" | "">("");
   const [rationale, setRationale] = useState("");
@@ -70,6 +79,14 @@ export function TransferBench() {
         return;
       }
       setReply(data);
+      onResult?.({
+        caseId: data.caseId,
+        choice,
+        choiceCorrect: data.choiceCorrect,
+        expectedRoute: data.expectedRoute,
+        verdict: data.verdict,
+        at: Date.now(),
+      });
     } catch {
       setError("The examiner is unreachable just now. The case itself is unaffected.");
     } finally {

@@ -52,6 +52,12 @@ const BEATS: Record<
     body: () =>
       "The editorial voyage, the cost rooms and the workbook method remain available as the reference layer behind the mission.",
   },
+  cohort: {
+    kicker: "08 · Instructor room",
+    title: "What the chairs did.",
+    body: () =>
+      "Import anonymous learning-record codes from student debriefs and see seat, route, terms, transfer and diagnostic patterns without an account.",
+  },
 };
 
 export function LaneStory({ page, sim }: { page: Exclude<PageId, "home">; sim: Simulation }) {

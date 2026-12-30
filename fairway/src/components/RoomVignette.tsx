@@ -12,6 +12,7 @@ const CAPTION: Record<Exclude<PageId, "home">, string> = {
   method: "This is the locked workbook lane. Other lanes are planning cases.",
   mission: "The first mission loads here after the UI mount.",
   lane: "The locked lane story is kept as the reference layer.",
+  cohort: "The cohort room reads anonymous learning-record codes.",
 };
 
 function topicLine(page: Exclude<PageId, "home">, sim: Simulation, route: RouteId) {
@@ -28,6 +29,7 @@ function topicLine(page: Exclude<PageId, "home">, sim: Simulation, route: RouteI
     return `${sim.inputs.annualMt} t · ${sim.cheaper === "direct" ? "Direct cheaper" : "Hub cheaper"}`;
   if (page === "mission") return "First mission · 12 MT → 44 MT";
   if (page === "lane") return "Locked lane · editorial reference";
+  if (page === "cohort") return "Cohort room · learning records";
   return sim.workbook ? "Day 1 workbook lock" : "Planning case";
 }
 

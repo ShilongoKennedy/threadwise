@@ -61,8 +61,26 @@ to Threadwise (`FAIRWAY_API_ORIGIN`, default `http://127.0.0.1:8080`).
 - `src/missions/challenge.ts` and the debrief "Challenge another chair" button
   create a shareable seat-exchange link. The recipient opens the counterpart
   chair, and the debrief compares each seat's role result.
-- The debrief also offers a downloadable decision memo and a diagnostic check
-  profile; the checks are diagnostics, not the mastery gate.
+- `src/missions/record.ts` creates anonymous `FWR1.` learning records (seat,
+  decisions, checks, transfer verdict). `src/missions/cohort.ts` aggregates them.
+  `src/pages/Cohort.tsx` is the instructor room: paste codes, or create/load a
+  live cohort; seat/route/terms/transfer distributions, diagnostic rates, common
+  misses, CSV export and a synthetic demo cohort. No names/emails/account ids
+  are included.
+- Live cohorts use `public.fairway_cohorts` and `public.fairway_cohort_records`
+  via `supabase/migrations/20261230000000_fairway_cohort.sql`, with a service-role
+  `/api/fairway/cohort` endpoint. The code is the capability; students submit
+  from their debrief with the cohort code (or the `?cohort=` student link). The
+  service-role tables are RLS-locked with no anon/authenticated policies.
+- /api/fairway/cohort supports create, load and submit. It validates the FWR1
+  record, upserts by the stable `seat:startedAt` run key and never exposes a
+  student name, email or account id. Until the migration is applied, the
+  instructor room shows a migration-required message and the local room still
+  works.
+- The debrief offers a downloadable decision memo and a "Copy learning record"
+  action. The transfer verdict is now stored in the local progress record.
+- The six checks are diagnostics, not the mastery gate; the transfer bench is
+  the gate.
 - The 3D first mission stage reuses the existing spatial voyage at the chosen
   route and volume; it does not add a second three.js scene. When WebGL is
   unavailable it falls back to the existing 2D corridor map.
@@ -70,8 +88,9 @@ to Threadwise (`FAIRWAY_API_ORIGIN`, default `http://127.0.0.1:8080`).
   in Threadwise, not here. They replay the decision log through this workbook
   engine. They use the existing DeepSeek key and do not add xAI/Grok calls or
   new AI accounts.
-- No `fairway_*` Supabase tables are created for Mission 01. The seat exchange
-  is link/local-state only; the instructor cohort view is not built yet.
+- Mission 01 still never creates or reads gameplay tables for a solo run. The
+  only `fairway_*` tables are the opt-in instructor cohort tables above. The
+  seat exchange remains a link/local-state feature.
 
 ## Architecture
 

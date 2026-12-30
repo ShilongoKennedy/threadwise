@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { cohortInputSchema } from "./cohort-schema";
 import {
   FIRST_MISSION,
+  analyzeCohort,
   buildMissionRun,
   buildMissionState,
   compareShock,
+  decodeLearningRecord,
+  encodeLearningRecord,
+  makeLearningRecord,
+  parseLearningRecords,
   counterpartSeat,
   decodeChallenge,
   encodeChallenge,
@@ -12,6 +18,7 @@ import {
   parseTransferCase,
   TRANSFER_CASES,
   type MissionDecision,
+  type MissionProgress,
 } from "../../../fairway/src/missions";
 
 const buyer: MissionDecision[] = [
@@ -148,6 +155,131 @@ describe("Fairway counterparty negotiation", () => {
       expect(reply.counter.payTerm).toBe("Letter of Credit (LC)");
       expect(reply.counter.route).toBe("hub");
     }
+  });
+});
+
+describe("Fairway live cohort validation", () => {
+  it("accepts create, load and submit actions with valid codes", () => {
+    expect(cohortInputSchema.safeParse({ action: "create", title: "LUT class" }).success).toBe(true);
+    expect(cohortInputSchema.safeParse({ action: "load", code: "k7m2qp" }).success).toBe(true);
+    expect(
+      cohortInputSchema.safeParse({
+        action: "submit",
+        code: "K7M2QP",
+        record: "x".repeat(30),
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects malformed cohort codes and empty records", () => {
+    expect(cohortInputSchema.safeParse({ action: "load", code: "abc" }).success).toBe(false);
+    expect(
+      cohortInputSchema.safeParse({ action: "submit", code: "K7M2QP", record: "short" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("Fairway learning records and cohort room", () => {
+  it("round-trips a learning record with the transfer verdict", () => {
+    const progress: MissionProgress = {
+      version: 1,
+      missionId: FIRST_MISSION.id,
+      specVersion: FIRST_MISSION.version,
+      seat: "buyer",
+      phase: "debrief",
+      decisions: buyer,
+      checks: { "cost-44": "b", "cash-net60": "a" },
+      transfer: {
+        caseId: "shock-13",
+        choice: "hub",
+        choiceCorrect: true,
+        expectedRoute: "hub",
+        verdict: "sound",
+        at: 3,
+      },
+      startedAt: 1,
+      updatedAt: 3,
+    };
+    const record = makeLearningRecord(progress, 9);
+    const code = encodeLearningRecord(record);
+    expect(code.startsWith("FWR1.")).toBe(true);
+    const decoded = decodeLearningRecord(code);
+    expect(decoded?.seat).toBe("buyer");
+    expect(decoded?.checks["cost-44"]).toBe("b");
+    expect(decoded?.transfer?.verdict).toBe("sound");
+    expect(decoded?.at).toBe(9);
+  });
+
+  it("imports multiple record codes one per line", () => {
+    const first = makeLearningRecord({
+      version: 1,
+      missionId: FIRST_MISSION.id,
+      specVersion: FIRST_MISSION.version,
+      seat: "buyer",
+      phase: "debrief",
+      decisions: buyer,
+      checks: { "cost-44": "b" },
+      startedAt: 1,
+      updatedAt: 2,
+    });
+    const second = makeLearningRecord({
+      version: 1,
+      missionId: FIRST_MISSION.id,
+      specVersion: FIRST_MISSION.version,
+      seat: "producer",
+      phase: "debrief",
+      decisions: [],
+      checks: { "cost-44": "a" },
+      startedAt: 1,
+      updatedAt: 2,
+    });
+    const parsed = parseLearningRecords(
+      `${encodeLearningRecord(first)}\n${encodeLearningRecord(second)}`,
+    );
+    expect(parsed).toHaveLength(2);
+  });
+
+  it("aggregates seats, routes, transfer verdicts and common misses", () => {
+    const buyerRecord = makeLearningRecord({
+      version: 1,
+      missionId: FIRST_MISSION.id,
+      specVersion: FIRST_MISSION.version,
+      seat: "buyer",
+      phase: "debrief",
+      decisions: buyer,
+      checks: { "cost-44": "b", "cash-net60": "a", "role-buyer": "b" },
+      transfer: {
+        caseId: "shock-13",
+        choice: "hub",
+        choiceCorrect: true,
+        expectedRoute: "hub",
+        verdict: "sound",
+        at: 3,
+      },
+      startedAt: 1,
+      updatedAt: 3,
+    });
+    const producerRecord = makeLearningRecord({
+      version: 1,
+      missionId: FIRST_MISSION.id,
+      specVersion: FIRST_MISSION.version,
+      seat: "producer",
+      phase: "debrief",
+      decisions: [],
+      checks: { "cost-44": "a", "risk-cif": "a" },
+      startedAt: 1,
+      updatedAt: 2,
+    });
+    const summary = analyzeCohort([buyerRecord, producerRecord]);
+    expect(summary.total).toBe(2);
+    expect(summary.seats.buyer).toBe(1);
+    expect(summary.seats.producer).toBe(1);
+    expect(summary.finalRoutes.direct).toBe(1);
+    expect(summary.finalRoutes.hub).toBe(1);
+    expect(summary.transfer.sound).toBe(1);
+    expect(summary.transfer.missing).toBe(1);
+    expect(summary.commonMisses.length).toBeGreaterThan(0);
+    expect(summary.checkRate.possible).toBeGreaterThan(0);
   });
 });
 
