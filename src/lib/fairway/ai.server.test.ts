@@ -17,6 +17,8 @@ import {
   debriefReplySchema,
   handleFairwayCoach,
   handleFairwayDebrief,
+  handleFairwayTransfer,
+  transferReplySchema,
 } from "./ai.server";
 
 const basePayload = {
@@ -143,6 +145,91 @@ describe("Fairway AI endpoints", () => {
     expect(generateText).not.toHaveBeenCalled();
   });
 
+  it("evaluates the transfer bench without letting the model choose the route", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      output: {
+        verdict: "sound",
+        summary:
+          "You connect the weaker euro and delay exposure to a higher break-even, so 13 MT sits below it.",
+        strengths: ["Names the break-even shift."],
+        gaps: [],
+        probe: "What volume would put this case back above break-even?",
+        evidenceIds: ["transfer-break-even", "transfer-base-break-even", "transfer-volume"],
+        sourceIds: ["workbook-01"],
+      },
+    } as never);
+
+    const response = await handleFairwayTransfer(
+      new Request("http://localhost/api/fairway/transfer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          caseId: "shock-13",
+          choice: "hub",
+          rationale:
+            "The six percent weaker euro and the delay exposure lift the break-even to 14.2 MT, so 13 MT is below it.",
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      choiceCorrect: boolean;
+      expectedRoute: string;
+      verdict: string;
+      expectedBreakEven: number;
+    };
+    expect(body.choiceCorrect).toBe(true);
+    expect(body.expectedRoute).toBe("hub");
+    expect(body.verdict).toBe("sound");
+    expect(body.expectedBreakEven).toBeCloseTo(14.2, 1);
+  });
+
+  it("forces an unsupported verdict when the transfer route is wrong", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      output: {
+        verdict: "sound",
+        summary: "The learner chose direct with a confident rationale.",
+        strengths: [],
+        gaps: [],
+        probe: "",
+        evidenceIds: [],
+        sourceIds: [],
+      },
+    } as never);
+
+    const response = await handleFairwayTransfer(
+      new Request("http://localhost/api/fairway/transfer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          caseId: "shock-13",
+          choice: "direct",
+          rationale: "Direct has fewer handoffs.",
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { verdict: string; choiceCorrect: boolean };
+    expect(body.choiceCorrect).toBe(false);
+    expect(body.verdict).toBe("unsupported");
+  });
+
+  it("rejects a transfer case id that is not in the mission pack", async () => {
+    const response = await handleFairwayTransfer(
+      new Request("http://localhost/api/fairway/transfer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          caseId: "invented-case",
+          choice: "hub",
+          rationale: "The break-even moved.",
+        }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
   it("accepts a full fact-pack citation list in the reply schemas", () => {
     const ids = Array.from({ length: 31 }, (_, index) => `fact-${index}`);
     const coach = coachReplySchema.safeParse({
@@ -160,8 +247,18 @@ describe("Fairway AI endpoints", () => {
       evidenceIds: ids,
       sourceIds: ["workbook-01"],
     });
+    const transfer = transferReplySchema.safeParse({
+      verdict: "partial",
+      summary: "The route is right but the mechanism is missing.",
+      strengths: [],
+      gaps: [],
+      probe: "Which figure moved?",
+      evidenceIds: ids,
+      sourceIds: ["workbook-01"],
+    });
     expect(coach.success).toBe(true);
     expect(debrief.success).toBe(true);
+    expect(transfer.success).toBe(true);
   });
 
   it("builds a structured debrief with supplied checks", async () => {

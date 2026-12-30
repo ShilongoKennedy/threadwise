@@ -60,5 +60,12 @@ export const debriefInputSchema = baseInput.extend({
   checks: z.record(z.string(), z.string()).default({}),
 });
 
+export const transferInputSchema = z.object({
+  caseId: z.string().trim().min(1).max(40),
+  choice: z.enum(["direct", "hub"]),
+  rationale: z.string().trim().min(1).max(1200),
+});
+
 export type CoachInput = z.infer<typeof coachInputSchema>;
 export type DebriefInput = z.infer<typeof debriefInputSchema>;
+export type TransferInput = z.infer<typeof transferInputSchema>;

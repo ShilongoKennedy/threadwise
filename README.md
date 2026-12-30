@@ -42,14 +42,16 @@ npm run dev             # prebuilds Fairway, then serves the normal dev server
 ```
 
 The `/fairway` entry is seat-first: a cinematic 3D lane, three chairs and a
-36-minute Mission 01 control room with telemetry, a counterparty inbox, route
-replay, an embedded coach and an evidence debrief. The editorial workbook story
+36-minute Mission 01 control room. The cockpit now has a day-level cycle with
+cargo, inventory, documents and cash, compact instruments, an operational chain
+board, deterministic counterparty counters, an evidence workbench, a stress lab,
+a transfer bench and a shareable seat exchange. The editorial workbook story
 stays available at `/fairway/#/lane`.
 
 Mission 01 is guest-first: progress stays in `localStorage` and no Supabase
 `fairway_*` tables exist yet. The coach uses the existing server-side DeepSeek
-key at `/api/fairway/coach` and `/api/fairway/debrief`. No xAI/Grok calls and no
-new AI account are required. See `fairway/HANDOFF.md` for the mission boundary,
+key at `/api/fairway/coach`, `/api/fairway/debrief` and
+`/api/fairway/transfer`. No xAI/Grok calls and no new AI account are required. See `fairway/HANDOFF.md` for the mission boundary,
 source pack and remaining accuracy gaps.
 
 ## Google sign-in and cloud sync

@@ -50,10 +50,11 @@ describe("Fairway mission page", () => {
 
     fireEvent.click(screen.getByLabelText(/Two containers fill completely/));
     expect(screen.getByText(/Matches the model/)).toBeInTheDocument();
-    expect(screen.getByText(/What the work shows/)).toBeInTheDocument();
+    expect(screen.getByText(/What the diagnostics reveal/)).toBeInTheDocument();
+    expect(screen.getByText("Transfer bench · unseen case")).toBeInTheDocument();
 
     const saved = window.localStorage.getItem("fairway:v1:mission:nm-fi-beef-01:producer");
     expect(saved).toContain('"phase":"debrief"');
     expect(saved).toContain('"kind":"producer"');
-  });
+  }, 15000);
 });

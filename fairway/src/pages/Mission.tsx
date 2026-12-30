@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EvidencePanel } from "../components/EvidencePanel";
 import { MissionCoach, MissionDebriefCoach } from "../components/MissionCoach";
 import {
   MissionChecks,
@@ -7,31 +8,41 @@ import {
   MissionSources,
 } from "../components/MissionPanels";
 import { MissionVoyage } from "../components/MissionVoyage";
+import { ScenarioLab } from "../components/ScenarioLab";
 import { SimHeader } from "../components/SimHeader";
 import { SimSeatCards } from "../components/SimSeatCards";
+import { TransferBench } from "../components/TransferBench";
 import { eur, eurKg, mt, num, pct } from "../format";
-import { BASELINE, type Inputs, type RouteId } from "../model";
+import { BASELINE, seatBooks, type Inputs, type RouteId } from "../model";
 import {
   FIRST_MISSION,
   MISSION_PHASES,
   beginMissionSeat,
   buildMissionFacts,
+  buildMissionRun,
   buildMissionState,
+  challengeLink,
   checksForSeat,
   evaluateMastery,
   factsForRole,
   freshProgress,
   isMissionRole,
+  makeChallenge,
   missionSavedFlags,
   missionStateForPhase,
+  negotiate,
+  readChallenge,
   readLastMissionSeat,
   readMissionProgress,
   writeMissionProgress,
   type MissionDecision,
   type MissionDecisionPhase,
+  type MissionChallenge,
   type MissionInboxMessage,
   type MissionProgress,
   type MissionRole,
+  type NegotiationReply,
+  type RuntimeNodeId,
 } from "../missions";
 
 const ROLE_CAVEAT: Record<MissionRole, string> = {
@@ -58,14 +69,16 @@ function CockpitMetric({
   value,
   note,
   onWhy,
+  primary = false,
 }: {
   label: string;
   value: string;
   note?: string;
   onWhy?: () => void;
+  primary?: boolean;
 }) {
   return (
-    <div className="cockpit-metric">
+    <div className={`cockpit-metric ${primary ? "is-primary" : ""}`}>
       <span>{label}</span>
       <strong>{value}</strong>
       <em>{note ?? ""}</em>
@@ -76,6 +89,26 @@ function CockpitMetric({
       ) : null}
     </div>
   );
+}
+
+function pressureLine(
+  seat: MissionRole,
+  volume: number,
+  state: ReturnType<typeof buildMissionState>,
+): string {
+  const fill = pct(state.sim.direct.fillRate, 1);
+  const direct = eurKg(state.sim.direct.landedPerSaleableKg);
+  const hub = eurKg(state.sim.hub.landedPerSaleableKg);
+  if (seat === "intermediary") {
+    const cap = state.hubMarginCap;
+    return cap === null
+      ? `You are the hub. At ${volume} MT the buyer's outside option is set by the direct route.`
+      : `You are the hub. At ${volume} MT the direct alternative caps your margin at ${pct(cap, 2)}. The buyer can see that number even if you do not show it.`;
+  }
+  if (seat === "producer") {
+    return `You are the producer. The retailer is asking about terms, but the cash cycle and the funded legs are what your chair actually carries. The lane lands at ${direct} direct or ${hub} through the hub at ${volume} MT.`;
+  }
+  return `You are the buyer. At ${volume} MT the direct box is ${fill} full; direct is ${direct}, the hub ${hub}. The pilot and the scale do not have the same answer.`;
 }
 
 function Inbox({ messages }: { messages: MissionInboxMessage[] }) {
@@ -101,6 +134,42 @@ function Inbox({ messages }: { messages: MissionInboxMessage[] }) {
   );
 }
 
+function NegotiationCard({
+  reply,
+  onAccept,
+  onRevise,
+}: {
+  reply: NegotiationReply;
+  onAccept: () => void;
+  onRevise: () => void;
+}) {
+  return (
+    <aside className={`negotiation-card is-${reply.stance}`}>
+      <div className="negotiation-head">
+        <p className="kicker">Counterparty reply · {reply.from}</p>
+        <span>{reply.stance === "accepted" ? "Accepted" : "Countered"}</span>
+      </div>
+      <h3>{reply.headline}</h3>
+      <p>{reply.body}</p>
+      <p className="negotiation-threshold">{reply.threshold}</p>
+      <div className="negotiation-actions">
+        {reply.counter ? (
+          <button type="button" className="mission-primary" onClick={onAccept}>
+            Accept the counter · {reply.counterTerms}
+          </button>
+        ) : null}
+        <button type="button" onClick={onRevise}>
+          Revise my terms
+        </button>
+      </div>
+      <p className="negotiation-policy">
+        Terms are the role-play overlay. Landed cost, cash cycle, shelf life and margin cap stay
+        workbook-locked.
+      </p>
+    </aside>
+  );
+}
+
 export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
   const [progress, setProgress] = useState<MissionProgress | null>(null);
   const [saved, setSaved] = useState<Record<MissionRole, boolean>>({
@@ -110,13 +179,20 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
   });
   const [ready, setReady] = useState(false);
   const [coachPrompt, setCoachPrompt] = useState<{ id: number; question: string } | null>(null);
-  const [voyage, setVoyage] = useState(1);
+  const [runtimeDay, setRuntimeDay] = useState(0);
+  const [instrumentsOpen, setInstrumentsOpen] = useState(false);
+  const [rightTab, setRightTab] = useState<"coach" | "evidence">("coach");
+  const [selectedNode, setSelectedNode] = useState<RuntimeNodeId | null>(null);
+  const [showAlternative, setShowAlternative] = useState(false);
+  const [challenge, setChallenge] = useState<MissionChallenge | null>(null);
+  const [challengeStatus, setChallengeStatus] = useState("");
   const promptId = useRef(0);
   const animation = useRef<number | null>(null);
 
   useEffect(() => {
     const flags = missionSavedFlags();
     setSaved(flags);
+    setChallenge(readChallenge());
     const last = readLastMissionSeat();
     if (isMissionRole(last) && flags[last]) {
       const found = readMissionProgress(last);
@@ -158,6 +234,22 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
     () => factsForRole(buildMissionFacts(FIRST_MISSION, activeState, seat), seat),
     [activeState, seat],
   );
+  const activeRunBase = useMemo(() => buildMissionRun(activeState, 0), [activeState]);
+  const activeRun = useMemo(
+    () => buildMissionRun(activeState, runtimeDay),
+    [activeState, runtimeDay],
+  );
+  const alternativeState = useMemo(() => {
+    const altRoute: RouteId = activeState.route === "direct" ? "hub" : "direct";
+    const altBooks = seatBooks(activeState.sim, seatSpec.seat, altRoute);
+    return { ...activeState, route: altRoute, books: altBooks };
+  }, [activeState, seatSpec.seat]);
+  const alternativeRun = useMemo(
+    () => buildMissionRun(alternativeState, runtimeDay),
+    [alternativeState, runtimeDay],
+  );
+  const displayedState = showAlternative ? alternativeState : activeState;
+  const displayedRun = showAlternative ? alternativeRun : activeRun;
   const checks = useMemo(() => checksForSeat(FIRST_MISSION, seat), [seat]);
   const mastery = useMemo(
     () => (progress ? evaluateMastery(FIRST_MISSION, seat, progress) : []),
@@ -167,19 +259,35 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
   const current = MISSION_PHASES[phaseIndex];
 
   useEffect(() => {
-    setVoyage(1);
-  }, [activeState]);
-
-  useEffect(() => {
     setCoachPrompt(null);
   }, [phase, decisions.length]);
 
-  useEffect(
-    () => () => {
-      if (animation.current !== null) cancelAnimationFrame(animation.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    if (animation.current !== null) {
+      cancelAnimationFrame(animation.current);
+      animation.current = null;
+    }
+    const total = activeRunBase.timelineDays;
+    if (phase === "pilot-result" || phase === "scale-result") {
+      const start = performance.now();
+      setRuntimeDay(0);
+      const tick = (now: number) => {
+        const next = Math.min(total, ((now - start) / 4200) * total);
+        setRuntimeDay(next);
+        if (next < total) animation.current = requestAnimationFrame(tick);
+        else animation.current = null;
+      };
+      animation.current = requestAnimationFrame(tick);
+    } else {
+      setRuntimeDay(total);
+    }
+    return () => {
+      if (animation.current !== null) {
+        cancelAnimationFrame(animation.current);
+        animation.current = null;
+      }
+    };
+  }, [activeState, phase, activeRunBase.timelineDays]);
 
   function updateProgress(updater: (currentValue: MissionProgress) => MissionProgress) {
     setProgress((currentValue) => {
@@ -229,14 +337,104 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
     setCoachPrompt({ id: promptId.current, question });
   }
 
-  function replayRoute() {
+  function downloadMemo() {
+    if (!progress) return;
+    const memoLanded =
+      scaleState.route === "direct"
+        ? scaleState.sim.direct.landedPerSaleableKg
+        : scaleState.sim.hub.landedPerSaleableKg;
+    const memoRoleLabel =
+      seat === "producer" ? "Net receipts" : seat === "buyer" ? "Gross margin" : "Hub margin";
+    const lines: string[] = [
+      `# Fairway Mission 01 — ${seatSpec.label}`,
+      "",
+      `Mission: ${FIRST_MISSION.title} · ${FIRST_MISSION.version}`,
+      "Locked workbook lane: Namibia chilled beef to Helsinki via Rotterdam",
+      "No points. Evidence is the decision log and the reasoning below.",
+      "",
+      "## Decision log",
+    ];
+    for (const decision of progress.decisions) {
+      lines.push(`- **${decision.phase}**`);
+      if (decision.kind === "buyer") {
+        lines.push(`  - Route: ${routeName(decision.route)}`);
+        lines.push(`  - Incoterm: ${decision.incoterm}`);
+        lines.push(`  - Payment: ${decision.payTerm}`);
+      } else if (decision.kind === "producer") {
+        lines.push(`  - Incoterm: ${decision.incoterm}`);
+        lines.push(`  - Payment: ${decision.payTerm}`);
+      } else {
+        lines.push(`  - Hub margin: ${pct(decision.hubMargin, 2)}`);
+      }
+      lines.push(`  - Reasoning: ${decision.rationale}`);
+    }
+    lines.push(
+      "",
+      "## Final state",
+      `- Route: ${routeName(scaleState.route)}`,
+      `- Landed cost: ${eurKg(memoLanded)}`,
+      `- Shelf life at arrival: ${num(scaleState.sim.remainingShelf[scaleState.route], 0)} days`,
+      `- Cash cycle: ${num(scaleState.books.cashDays, 0)} days`,
+      `- Role result: ${eur(scaleState.books.profit, 0)} ${memoRoleLabel.toLowerCase()}`,
+      "",
+      "## Diagnostic checks",
+    );
+    for (const check of checks) {
+      const chosen = progress.checks[check.id];
+      const chosenLabel =
+        check.options.find((option) => option.id === chosen)?.label ?? "unanswered";
+      lines.push(`- ${check.prompt} — ${chosenLabel}`);
+    }
+    if (challenge) {
+      lines.push(
+        "",
+        "## Seat exchange",
+        `- From: ${FIRST_MISSION.seats[challenge.fromSeat].label}`,
+        `- To: ${FIRST_MISSION.seats[challenge.toSeat].label}`,
+      );
+    }
+    lines.push(
+      "",
+      "## Evidence",
+      ...FIRST_MISSION.sources.map(
+        (source) => `- ${source.title} — ${source.publisher} (${source.asOf})`,
+      ),
+      "",
+      "The transfer bench, shock lab and AI debrief are live in the browser; this memo records the run's decision log and diagnostics.",
+    );
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `fairway-mission-01-${seat}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copyChallenge() {
+    const next = makeChallenge(seat, decisions);
+    const link = challengeLink(next);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link);
+        setChallengeStatus("Challenge link copied. Send it to the counterpart chair.");
+      } else {
+        setChallengeStatus(link);
+      }
+    } catch {
+      setChallengeStatus(link);
+    }
+  }
+
+  function playCycle() {
     if (animation.current !== null) cancelAnimationFrame(animation.current);
+    const total = activeRunBase.timelineDays;
     const start = performance.now();
-    setVoyage(0.04);
+    setRuntimeDay(0);
     const tick = (now: number) => {
-      const next = Math.min(1, 0.04 + ((now - start) / 4200) * 0.96);
-      setVoyage(next);
-      if (next < 1) animation.current = requestAnimationFrame(tick);
+      const next = Math.min(total, ((now - start) / 4200) * total);
+      setRuntimeDay(next);
+      if (next < total) animation.current = requestAnimationFrame(tick);
       else animation.current = null;
     };
     animation.current = requestAnimationFrame(tick);
@@ -273,6 +471,15 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
       scaleState.route === "direct"
         ? scaleState.sim.direct.landedPerSaleableKg
         : scaleState.sim.hub.landedPerSaleableKg;
+    const challengeFrom =
+      challenge && challenge.toSeat === seat
+        ? buildMissionState(FIRST_MISSION, challenge.fromSeat, challenge.decisions)
+        : null;
+    const challengeFromLanded = challengeFrom
+      ? challengeFrom.route === "direct"
+        ? challengeFrom.sim.direct.landedPerSaleableKg
+        : challengeFrom.sim.hub.landedPerSaleableKg
+      : null;
     return (
       <div className="sim-page debrief-page">
         <SimHeader inputs={inputs} />
@@ -284,8 +491,8 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
               <em>Show the reasoning.</em>
             </h1>
             <p>
-              Check the six ideas, then defend the decision to the coach. The evidence profile
-              updates as you answer; no points are assigned.
+              Take the unseen transfer case, then use the checks to diagnose the original mission.
+              The evidence profile updates as you answer; no points are assigned.
             </p>
           </div>
           <div className="debrief-actions">
@@ -295,8 +502,19 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
             <button type="button" onClick={() => (window.location.hash = "/")}>
               Choose another seat
             </button>
+            <button type="button" onClick={() => void copyChallenge()}>
+              Challenge another chair
+            </button>
+            <button type="button" onClick={downloadMemo}>
+              Download decision memo
+            </button>
           </div>
         </header>
+        {challengeStatus ? (
+          <p className="challenge-status" role="status">
+            {challengeStatus}
+          </p>
+        ) : null}
 
         <section className="debrief-stage">
           <div className="debrief-map">
@@ -317,6 +535,34 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
 
         <div className="debrief-grid">
           <div className="debrief-main">
+            {challenge && challengeFrom && challengeFromLanded !== null ? (
+              <section className="challenge-card">
+                <p className="kicker">Seat exchange</p>
+                <h2>
+                  Their {FIRST_MISSION.seats[challenge.fromSeat].label} chair. Your {seatSpec.label}{" "}
+                  chair.
+                </h2>
+                <div className="challenge-runs">
+                  <article>
+                    <span>Their run · {FIRST_MISSION.seats[challenge.fromSeat].label}</span>
+                    <strong>{routeName(challengeFrom.route)}</strong>
+                    <em>{eur(challengeFrom.books.profit, 0)}</em>
+                    <small>Landed {eurKg(challengeFromLanded)}</small>
+                  </article>
+                  <article>
+                    <span>Your run · {seatSpec.label}</span>
+                    <strong>{routeName(scaleState.route)}</strong>
+                    <em>{eur(scaleState.books.profit, 0)}</em>
+                    <small>Landed {eurKg(finalLanded)}</small>
+                  </article>
+                </div>
+                <p>
+                  Same locked lane, two chairs. Their decision log is the starting brief for yours;
+                  the comparison is about what each seat could see, not who won.
+                </p>
+              </section>
+            ) : null}
+            <TransferBench />
             <MissionChecks
               checks={checks}
               answers={progress.checks}
@@ -328,6 +574,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
               }
             />
             <MissionMastery entries={mastery} />
+            <ScenarioLab state={scaleState} />
           </div>
           <aside className="debrief-side">
             <MissionDebriefCoach
@@ -371,6 +618,19 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
     if (phase === "scale" || phase === "scale-result") return true;
     return message.phase === "pilot";
   });
+  const resultPhase: MissionDecisionPhase | null =
+    phase === "pilot-result" ? "pilot" : phase === "scale-result" ? "scale" : null;
+  const resultDecision = resultPhase
+    ? decisions.find((decision) => decision.phase === resultPhase)
+    : undefined;
+  const negotiation =
+    resultPhase && resultDecision
+      ? negotiate(FIRST_MISSION, seat, resultPhase, resultDecision, activeState)
+      : null;
+  const pressure = pressureLine(seat, activeState.volume, activeState);
+  const selectedRuntimeNode = selectedNode
+    ? activeRun.nodes.find((node) => node.id === selectedNode)
+    : undefined;
 
   return (
     <div className="sim-page cockpit-page">
@@ -397,6 +657,9 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
             <strong>{current?.label ?? phase}</strong>
           </div>
           <div className="cockpit-actions">
+            <button type="button" onClick={() => setInstrumentsOpen((open) => !open)}>
+              {instrumentsOpen ? "Fewer metrics" : "All metrics"}
+            </button>
             <button type="button" onClick={restart}>
               Restart
             </button>
@@ -416,14 +679,20 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
           ))}
         </ol>
 
-        <div className="cockpit-hud">
+        <div className="cockpit-pressure">
+          <span>Pressure</span>
+          <p>{pressure}</p>
+        </div>
+
+        <div className={`cockpit-hud ${instrumentsOpen ? "" : "is-compact"}`}>
           <CockpitMetric
-            label="Day"
-            value={`${num(activeState.sim.doorToDoorDays[activeState.route], 0)} days`}
-            note={routeName(activeState.route)}
+            label="Cycle day"
+            value={`${num(activeRun.day, 0)} / ${num(activeRun.timelineDays, 0)}`}
+            note={activeRun.currentLocation}
+            primary
             onWhy={() =>
               askWhy(
-                `Why does the ${routeName(activeState.route)} route take ${num(activeState.sim.doorToDoorDays[activeState.route], 0)} days, and what does that time do to shelf life?`,
+                `Why is the cycle at day ${num(activeRun.day, 0)}, and what is happening at ${activeRun.currentLocation}?`,
               )
             }
           />
@@ -431,6 +700,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
             label="Landed"
             value={eurKg(chosenLanded)}
             note={`Direct ${eurKg(direct.landedPerSaleableKg)} · Hub ${eurKg(hub.landedPerSaleableKg)}`}
+            primary
             onWhy={() =>
               askWhy(
                 `Why is the landed cost ${eurKg(chosenLanded)} on ${routeName(activeState.route)} at ${mt(activeState.volume)}?`,
@@ -449,21 +719,21 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
           />
           <CockpitMetric
             label="Shelf life"
-            value={`${num(activeState.sim.remainingShelf[activeState.route], 0)} days`}
-            note={`Direct ${num(activeState.sim.remainingShelf.direct, 0)} · Hub ${num(activeState.sim.remainingShelf.hub, 0)}`}
+            value={`${num(activeRun.shelfNow, 0)} days`}
+            note={`At arrival ${num(activeRun.shelfAtArrival, 0)} days`}
             onWhy={() =>
               askWhy(
-                `Why does the current route leave ${num(activeState.sim.remainingShelf[activeState.route], 0)} days of shelf life?`,
+                `Why does the cycle leave ${num(activeRun.shelfNow, 0)} days of shelf life at day ${num(activeRun.day, 0)}? The locked arrival shelf is ${num(activeRun.shelfAtArrival, 0)} days.`,
               )
             }
           />
           <CockpitMetric
             label="Cash cycle"
-            value={`${num(activeState.books.cashDays, 0)} days`}
-            note={activeState.inputs.payTerm}
+            value={`${num(activeRun.cashCycleDays, 0)} days`}
+            note={`${activeState.inputs.payTerm} · ${activeRun.cashStatus}`}
             onWhy={() =>
               askWhy(
-                `Why is the cash cycle ${num(activeState.books.cashDays, 0)} days, and who is carrying that cash?`,
+                `Why is the cash cycle ${num(activeRun.cashCycleDays, 0)} days, and who is carrying that cash?`,
               )
             }
           />
@@ -471,6 +741,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
             label={roleLabel}
             value={eur(activeState.books.profit, 0)}
             note={roleNote}
+            primary
             onWhy={() =>
               askWhy(
                 `What does the ${seatSpec.label} seat earn or bear here, and what is still outside the workbook?`,
@@ -509,38 +780,130 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
 
           <main className="cockpit-stage">
             <div className="cockpit-map">
-              <MissionVoyage state={activeState} progress={voyage} />
+              <MissionVoyage
+                state={displayedState}
+                progress={showAlternative ? displayedRun.routeProgress : activeRun.routeProgress}
+              />
             </div>
             <div className="cockpit-map-controls">
-              <button type="button" onClick={replayRoute}>
-                Replay route
+              <button type="button" onClick={playCycle}>
+                Play cycle
               </button>
               <input
-                aria-label="Route position"
+                aria-label="Cycle day"
                 type="range"
-                min={0.04}
-                max={1}
-                step={0.01}
-                value={voyage}
-                onChange={(event) => setVoyage(Number(event.target.value))}
+                min={0}
+                max={activeRunBase.timelineDays}
+                step={0.25}
+                value={Math.min(runtimeDay, activeRunBase.timelineDays)}
+                onChange={(event) => setRuntimeDay(Number(event.target.value))}
               />
-              <span>{Math.round(voyage * 100)}%</span>
+              <span>
+                Day {Math.round(activeRun.day)} / {Math.round(activeRun.timelineDays)}
+              </span>
+              <button type="button" onClick={() => setShowAlternative((value) => !value)}>
+                {showAlternative ? "Show chosen route" : "Compare route"}
+              </button>
             </div>
             <div className="cockpit-map-badge">
-              <span>{routeName(activeState.route)}</span>
-              <b>{mt(activeState.volume)}</b>
+              <span>
+                {showAlternative ? "Comparison · " : ""}
+                {routeName(displayedState.route)}
+              </span>
+              <b>{mt(displayedState.volume)}</b>
             </div>
+            <div className="chain-board" aria-label="Operational chain">
+              {activeRun.nodes.map((node) => (
+                <button
+                  key={node.id}
+                  type="button"
+                  className={`chain-node ${activeRun.currentNode === node.id ? "is-current" : ""} ${selectedNode === node.id ? "is-selected" : ""}`}
+                  onClick={() => setSelectedNode(selectedNode === node.id ? null : node.id)}
+                >
+                  <span>{node.index}</span>
+                  <strong>{node.name}</strong>
+                  <em>
+                    {node.cargoMt > 0
+                      ? `${mt(node.cargoMt)} here`
+                      : node.status === "waiting"
+                        ? "waiting"
+                        : node.status}
+                  </em>
+                </button>
+              ))}
+            </div>
+            {selectedRuntimeNode ? (
+              <aside className="chain-inspector" aria-label={`${selectedRuntimeNode.name} status`}>
+                <button
+                  type="button"
+                  className="chain-inspector-close"
+                  onClick={() => setSelectedNode(null)}
+                  aria-label="Close node inspector"
+                >
+                  ×
+                </button>
+                <p className="kicker">
+                  {selectedRuntimeNode.index} · {selectedRuntimeNode.place}
+                </p>
+                <h3>{selectedRuntimeNode.name}</h3>
+                <p>{selectedRuntimeNode.note}</p>
+                <dl>
+                  <div>
+                    <dt>Cargo here</dt>
+                    <dd>{mt(selectedRuntimeNode.cargoMt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Docs open</dt>
+                    <dd>{selectedRuntimeNode.docsOpen}</dd>
+                  </div>
+                  <div>
+                    <dt>Cash</dt>
+                    <dd>
+                      {selectedRuntimeNode.cashStatus === "tied"
+                        ? `${eur(selectedRuntimeNode.cashTied, 0)} tied`
+                        : selectedRuntimeNode.cashStatus === "benefit"
+                          ? `${eur(Math.abs(selectedRuntimeNode.cashTied), 0)} supplier-funded`
+                          : "released"}
+                    </dd>
+                  </div>
+                </dl>
+              </aside>
+            ) : null}
           </main>
 
           <aside className="cockpit-right">
-            <MissionCoach
-              spec={FIRST_MISSION}
-              seat={seat}
-              phase={phase}
-              decisions={decisions}
-              facts={activeFacts}
-              prompt={coachPrompt}
-            />
+            <div className="cockpit-right-tabs" role="tablist" aria-label="Right panel">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "coach"}
+                className={rightTab === "coach" ? "on" : ""}
+                onClick={() => setRightTab("coach")}
+              >
+                Coach
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "evidence"}
+                className={rightTab === "evidence" ? "on" : ""}
+                onClick={() => setRightTab("evidence")}
+              >
+                Evidence
+              </button>
+            </div>
+            {rightTab === "coach" ? (
+              <MissionCoach
+                spec={FIRST_MISSION}
+                seat={seat}
+                phase={phase}
+                decisions={decisions}
+                facts={activeFacts}
+                prompt={coachPrompt}
+              />
+            ) : (
+              <EvidencePanel facts={activeFacts} sources={FIRST_MISSION.sources} />
+            )}
             <div className="cockpit-save">
               <p className="kicker">Guest run</p>
               <p>Saved in this browser. Nothing is uploaded to Supabase, and no chat is stored.</p>
@@ -606,6 +969,15 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
 
           {phase === "pilot-result" ? (
             <div className="cockpit-dock-copy">
+              {negotiation ? (
+                <NegotiationCard
+                  reply={negotiation}
+                  onAccept={() => {
+                    if (negotiation.counter) submitDecision(negotiation.phase, negotiation.counter);
+                  }}
+                  onRevise={() => go(negotiation.phase)}
+                />
+              ) : null}
               <p className="kicker">Pilot consequence</p>
               <h2>The 12 MT answer is not the 44 MT answer.</h2>
               <p>
@@ -642,6 +1014,15 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
 
           {phase === "scale-result" ? (
             <div className="cockpit-dock-copy">
+              {negotiation ? (
+                <NegotiationCard
+                  reply={negotiation}
+                  onAccept={() => {
+                    if (negotiation.counter) submitDecision(negotiation.phase, negotiation.counter);
+                  }}
+                  onRevise={() => go(negotiation.phase)}
+                />
+              ) : null}
               <p className="kicker">Scale consequence</p>
               <h2>Fixed costs have somewhere to spread.</h2>
               <p>

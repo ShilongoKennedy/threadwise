@@ -39,16 +39,39 @@ to Threadwise (`FAIRWAY_API_ORIGIN`, default `http://127.0.0.1:8080`).
   Producer / Buyer / Intermediary chairs, saved-run states and the live
   regulatory chip. It writes the chosen seat through `src/missions/progress.ts`.
 - `src/pages/Mission.tsx` is the guest-first control room (Producer, Buyer,
-  Intermediary; 12 MT pilot → 44 MT baseline). It has a six-metric role HUD,
-  counterparty inbox, seat ledger, route replay, an embedded coach, a
-  decision dock and a separate evidence debrief. Progress is localStorage only.
+  Intermediary; 12 MT pilot → 44 MT baseline). It has a live cycle day, compact
+  role instruments, an operational chain board with node inspection, a
+  counterparty negotiation reply, an evidence workbench, route comparison, a
+  decision dock and a separate debrief. Progress is localStorage only.
+- `src/missions/runtime.ts` turns the workbook's door-to-door days, shelf life
+  and cash cycle into a teaching cycle: cargo, inventory, documents, cash,
+  events, node state and a day clock. Its assumptions are explicit and shown in
+  the evidence workbench; it never changes the locked economics.
+- `src/missions/negotiation.ts` is a deterministic role-play terms policy.
+  Buyer, supplier and hub counterparts accept or counter the learner's actual
+  terminal/manufacturer offer. The hub counter uses the workbook's margin cap;
+  the terms policy is labelled separately from workbook outputs.
+- `src/missions/scenario.ts` is the debrief shock lab: baseline versus delay,
+  cold-chain hold, weaker euro, tight capacity and the live market-access
+  suspension as a hard stop. `src/components/ScenarioLab.tsx` renders it.
+- `src/missions/transfer.ts` and `/api/fairway/transfer` implement the unseen
+  transfer case. The workbook decides the route and break-even; the AI examiner
+  only assesses whether the learner's reasoning supports it and cannot override
+  the route verdict.
+- `src/missions/challenge.ts` and the debrief "Challenge another chair" button
+  create a shareable seat-exchange link. The recipient opens the counterpart
+  chair, and the debrief compares each seat's role result.
+- The debrief also offers a downloadable decision memo and a diagnostic check
+  profile; the checks are diagnostics, not the mastery gate.
 - The 3D first mission stage reuses the existing spatial voyage at the chosen
   route and volume; it does not add a second three.js scene. When WebGL is
   unavailable it falls back to the existing 2D corridor map.
-- `/api/fairway/coach` and `/api/fairway/debrief` live in Threadwise, not here.
-  They replay the decision log through this workbook engine. They use the
-  existing DeepSeek key and do not add xAI/Grok calls or new AI accounts.
-- No `fairway_*` Supabase tables are created for Mission 01.
+- `/api/fairway/coach`, `/api/fairway/debrief` and `/api/fairway/transfer` live
+  in Threadwise, not here. They replay the decision log through this workbook
+  engine. They use the existing DeepSeek key and do not add xAI/Grok calls or
+  new AI accounts.
+- No `fairway_*` Supabase tables are created for Mission 01. The seat exchange
+  is link/local-state only; the instructor cohort view is not built yet.
 
 ## Architecture
 

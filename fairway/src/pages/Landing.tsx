@@ -9,7 +9,11 @@ import {
   FIRST_MISSION,
   beginMissionSeat,
   buildMissionState,
+  clearChallenge,
+  decodeChallenge,
   missionSavedFlags,
+  writeChallenge,
+  type MissionChallenge,
   type MissionRole,
 } from "../missions";
 
@@ -19,6 +23,7 @@ export function Landing({ inputs }: { inputs: Inputs }) {
     buyer: false,
     intermediary: false,
   });
+  const [challenge, setChallenge] = useState<MissionChallenge | null>(null);
   const hero = useMemo(
     () =>
       buildMissionState(FIRST_MISSION, "producer", [], {
@@ -30,9 +35,13 @@ export function Landing({ inputs }: { inputs: Inputs }) {
 
   useEffect(() => {
     setSaved(missionSavedFlags());
+    const raw = new URLSearchParams(window.location.search).get("challenge");
+    if (raw) setChallenge(decodeChallenge(raw));
   }, []);
 
   function start(seat: MissionRole) {
+    if (challenge && seat === challenge.toSeat) writeChallenge(challenge);
+    else clearChallenge();
     beginMissionSeat(seat);
     window.location.hash = "/mission";
   }
@@ -55,6 +64,21 @@ export function Landing({ inputs }: { inputs: Inputs }) {
             Namibia chilled beef to Helsinki through Rotterdam. Start with 12 MT. End with the
             decision that makes 44 MT work — or fail. No points. Evidence of mastery.
           </p>
+          {challenge ? (
+            <aside className="landing-challenge">
+              <p className="kicker">
+                Seat exchange · from the {FIRST_MISSION.seats[challenge.fromSeat].label} chair
+              </p>
+              <strong>Take the {FIRST_MISSION.seats[challenge.toSeat].label} chair.</strong>
+              <p>
+                Same locked 12 MT to 44 MT lane. You will play the counterpart, then see both runs
+                side by side in the debrief. No account needed.
+              </p>
+              <button type="button" onClick={() => start(challenge.toSeat)}>
+                Accept the exchange
+              </button>
+            </aside>
+          ) : null}
           <SimSeatCards saved={saved} onStart={start} />
           <div className="landing-bottom">
             <p>

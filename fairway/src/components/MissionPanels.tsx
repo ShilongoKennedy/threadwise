@@ -309,11 +309,11 @@ export function MissionChecks({
 }) {
   return (
     <section className="mission-checks" aria-label="Concept checks">
-      <p className="kicker">Check the reasoning</p>
+      <p className="kicker">Diagnostic checks</p>
       <h2>Six ideas, no leaderboard.</h2>
       <p className="mission-check-intro">
-        Pick one answer per idea. The explanation stays visible, and you can revise. Mastery
-        evidence is recorded separately.
+        These diagnose the original mission. The transfer bench is the final test. Pick one answer,
+        read the explanation, and revise; no points are recorded.
       </p>
       {checks.map((check, index) => {
         const answer = answers[check.id]
@@ -355,11 +355,11 @@ const LEVEL_NAMES = ['Not yet', 'Tried', 'Applied', 'Used in rationale'] as cons
 export function MissionMastery({ entries }: { entries: MissionMasteryEntry[] }) {
   return (
     <section className="mission-mastery" aria-label="Mastery evidence">
-      <p className="kicker">Mastery evidence</p>
-      <h2>What the work shows.</h2>
+      <p className="kicker">Diagnostic profile</p>
+      <h2>What the diagnostics reveal.</h2>
       <p className="mission-check-intro">
-        No points. A level is evidence: tried, answered correctly, or used the idea in your own
-        rationale.
+        A level is diagnostic evidence from the six checks, not a final grade. The transfer bench is
+        the mastery gate because it asks you to move the idea to a new case.
       </p>
       <ol>
         {entries.map((entry) => (

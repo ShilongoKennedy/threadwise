@@ -7,6 +7,7 @@ import {
   checksForSeat,
   factsForRole,
   missionStateForPhase,
+  parseTransferCase,
   type MissionDecision,
   type MissionFact,
   type MissionRole,
@@ -17,7 +18,13 @@ import { clientKey, pruneBuckets, rateLimit } from "@/lib/threadwise/rate-limit"
 import { optionalFairwayUser } from "./auth.server";
 import { unknownNumbers } from "./guard";
 import { fairwayJson } from "./http.server";
-import { coachInputSchema, debriefInputSchema, type CoachInput, type DebriefInput } from "./schema";
+import {
+  coachInputSchema,
+  debriefInputSchema,
+  transferInputSchema,
+  type CoachInput,
+  type DebriefInput,
+} from "./schema";
 
 export const coachReplySchema = z.object({
   answer: z.string().trim().min(1).max(5_000),
@@ -31,6 +38,16 @@ export const debriefReplySchema = z.object({
   summary: z.string().trim().min(1).max(5_000),
   strengths: z.array(z.string().trim().min(1).max(600)).max(10).default([]),
   gaps: z.array(z.string().trim().min(1).max(600)).max(10).default([]),
+  probe: z.string().trim().max(1_000).default(""),
+  evidenceIds: z.array(z.string()).max(100).default([]),
+  sourceIds: z.array(z.string()).max(32).default([]),
+});
+
+export const transferReplySchema = z.object({
+  verdict: z.enum(["sound", "partial", "unsupported"]),
+  summary: z.string().trim().min(1).max(4_000),
+  strengths: z.array(z.string().trim().min(1).max(600)).max(5).default([]),
+  gaps: z.array(z.string().trim().min(1).max(600)).max(5).default([]),
   probe: z.string().trim().max(1_000).default(""),
   evidenceIds: z.array(z.string()).max(100).default([]),
   sourceIds: z.array(z.string()).max(32).default([]),
@@ -69,6 +86,18 @@ const DEBRIEF_FORMAT = `Return ONLY a valid JSON object with this exact shape:
   "sourceIds": string[]
 }
 Write a concise end-of-mission debrief. Tie it to the learner's decisions and written rationale. The strengths and gaps must be specific to the supplied facts and answers. Do not assign mastery levels or scores.`;
+
+const TRANSFER_FORMAT = `Return ONLY a valid JSON object with this exact shape:
+{
+  "verdict": "sound" | "partial" | "unsupported",
+  "summary": string,
+  "strengths": string[],
+  "gaps": string[],
+  "probe": string,
+  "evidenceIds": string[],
+  "sourceIds": string[]
+}
+This is the transfer bench, not the original mission. Judge the learner's route choice and explanation against the supplied unseen case. The route and break-even are supplied in the context; do not change them. If the learner chose the wrong route, use "unsupported". If the route is right but the explanation does not connect the changed delay or FX to the break-even or route, use "partial". Use "sound" only when the mechanism is present. Sound reasoning must not be rewarded merely for naming the correct route. Do not assign mastery levels or points.`;
 
 function validateDecisions(seat: MissionRole, decisions: MissionDecision[]): string | null {
   if (decisions.some((decision) => decision.kind !== seat)) {
@@ -391,6 +420,93 @@ export async function handleFairwayCoach(request: Request): Promise<Response> {
     console.error("[fairway/coach] failed:", error);
     return fairwayJson(
       { error: "The coach could not answer just now. The mission simulation is unaffected." },
+      502,
+    );
+  }
+}
+
+export async function handleFairwayTransfer(request: Request): Promise<Response> {
+  try {
+    const limited = await guardRequest(request, "fairway-transfer", 12);
+    if (limited) return limited;
+
+    const parsed = await parseBody(request, transferInputSchema);
+    if (parsed.response || !parsed.input)
+      return (
+        parsed.response ?? fairwayJson({ error: "The transfer data was in the wrong format." }, 400)
+      );
+    const input = parsed.input;
+    const item = parseTransferCase(input.caseId);
+    if (!item) return fairwayJson({ error: "That transfer case is not available." }, 400);
+    const choiceCorrect = input.choice === item.expectedRoute;
+    const facts = item.facts;
+    const context = {
+      task: "transfer-bench",
+      case: {
+        id: item.id,
+        label: item.label,
+        title: item.title,
+        prompt: item.prompt,
+        volume: item.volume,
+        delayRisk: item.delayRisk,
+        fxShift: item.fxShift,
+      },
+      expected: {
+        route: item.expectedRoute,
+        breakEven: item.expectedBreakEven,
+        baselineBreakEven: item.baselineBreakEven,
+      },
+      learner: { choice: input.choice, rationale: input.rationale },
+      facts,
+      sourceIds: item.sourceIds,
+    };
+    const system = `${COMMON_RULES}\n\n${TRANSFER_FORMAT}\n\nThe learner may be challenged by the unseen case. Do not reveal hidden reasoning or award mastery.`;
+    const result = await runStructured(
+      request,
+      system,
+      context,
+      transferReplySchema,
+      facts,
+      "fairway/transfer",
+    );
+    if (result.value) {
+      return fairwayJson(
+        {
+          ...result.value,
+          verdict: choiceCorrect ? result.value.verdict : "unsupported",
+          choiceCorrect,
+          caseId: item.id,
+          expectedRoute: item.expectedRoute,
+          expectedBreakEven: item.expectedBreakEven,
+          baselineBreakEven: item.baselineBreakEven,
+        },
+        200,
+      );
+    }
+    if (result.failure === "numbers") {
+      return fairwayJson(
+        {
+          verdict: choiceCorrect ? "partial" : "unsupported",
+          choiceCorrect,
+          caseId: item.id,
+          expectedRoute: item.expectedRoute,
+          expectedBreakEven: item.expectedBreakEven,
+          baselineBreakEven: item.baselineBreakEven,
+          summary: `The route is deterministic: ${item.expectedRoute === "direct" ? "Direct import" : "Rotterdam hub"}. The examiner could not parse a reliable explanation this time. Reload and try again, or compare your reasoning with the case evidence.`,
+          strengths: [],
+          gaps: ["The examiner did not return a reliable analysis."],
+          probe: "Which figure moved the break-even in this case?",
+          evidenceIds: [],
+          sourceIds: item.sourceIds,
+        },
+        200,
+      );
+    }
+    return fairwayJson({ error: "The examiner returned an answer that could not be read." }, 502);
+  } catch (error) {
+    console.error("[fairway/transfer] failed:", error);
+    return fairwayJson(
+      { error: "The transfer examiner is unavailable just now. The workbook comparison is unaffected." },
       502,
     );
   }
