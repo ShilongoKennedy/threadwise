@@ -6,6 +6,7 @@ export * from "./first";
 export * from "./negotiation";
 export * from "./progress";
 export * from "./record";
+export * from "./role";
 export * from "./runtime";
 export * from "./scenario";
 export * from "./sources";

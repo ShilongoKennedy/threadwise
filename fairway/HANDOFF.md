@@ -43,10 +43,21 @@ to Threadwise (`FAIRWAY_API_ORIGIN`, default `http://127.0.0.1:8080`).
   role instruments, an operational chain board with node inspection, a
   counterparty negotiation reply, an evidence workbench, route comparison, a
   decision dock and a separate debrief. Progress is localStorage only.
-- `src/missions/runtime.ts` turns the workbook's door-to-door days, shelf life
-  and cash cycle into a teaching cycle: cargo, inventory, documents, cash,
-  events, node state and a day clock. Its assumptions are explicit and shown in
-  the evidence workbench; it never changes the locked economics.
+- `src/missions/runtime.ts` now folds an event ledger over the workbook cycle:
+  container lots, cash movements, cost/revenue to date, a working-capital
+  facility and a day-level balance. The totals and cash cycle stay workbook-locked;
+  the ledger timing and facility sizing are explicit teaching assumptions.
+- `src/spatial/ops.ts` is the 3D operational layer. `SpatialVoyage` projects
+  node markers, cargo columns and clickable labels into the actual Three.js
+  scene from the run's lots and facility state.
+- `src/missions/role.ts` defines each chair's mandate and outcome: producer
+  retailer commitment, buyer lower-landed-route, intermediary buyer outside
+  option. Private books stay private: hub margin is hidden from buyer/producer
+  in the cockpit and AI context, and counterparty floors are no longer shown.
+- `src/missions/negotiation.ts` now supports two offer rounds and a real
+  walk-away. Holding a refused offer or refusing a second counter ends the order
+  and sends the run to a lost-order debrief. The terms policy remains a labeled
+  role-play overlay; the hub cap is workbook-derived.
 - `src/missions/negotiation.ts` is a deterministic role-play terms policy.
   Buyer, supplier and hub counterparts accept or counter the learner's actual
   terminal/manufacturer offer. The hub counter uses the workbook's margin cap;

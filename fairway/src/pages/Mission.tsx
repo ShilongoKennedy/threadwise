@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CohortSubmit } from "../components/CohortSubmit";
 import { EvidencePanel } from "../components/EvidencePanel";
+import { LedgerPanel } from "../components/LedgerPanel";
 import { MissionCoach, MissionDebriefCoach } from "../components/MissionCoach";
 import {
   MissionChecks,
@@ -26,6 +27,7 @@ import {
   checksForSeat,
   encodeLearningRecord,
   evaluateMastery,
+  evaluateRoleOutcome,
   factsForRole,
   freshProgress,
   isMissionRole,
@@ -143,10 +145,12 @@ function NegotiationCard({
   reply,
   onAccept,
   onRevise,
+  onHold,
 }: {
   reply: NegotiationReply;
   onAccept: () => void;
   onRevise: () => void;
+  onHold: () => void;
 }) {
   return (
     <aside className={`negotiation-card is-${reply.stance}`}>
@@ -156,16 +160,31 @@ function NegotiationCard({
       </div>
       <h3>{reply.headline}</h3>
       <p>{reply.body}</p>
-      <p className="negotiation-threshold">{reply.threshold}</p>
+      <p className="negotiation-round">
+        Offer {reply.round} of {reply.maxRounds}
+        {reply.stance === "countered"
+          ? " · the next refusal is a walk-away"
+          : reply.stance === "walked"
+            ? " · the counterparty has left"
+            : " · the counterparty has committed"}{" "}
+        · they did not disclose their floor.
+      </p>
       <div className="negotiation-actions">
         {reply.counter ? (
           <button type="button" className="mission-primary" onClick={onAccept}>
             Accept the counter · {reply.counterTerms}
           </button>
         ) : null}
-        <button type="button" onClick={onRevise}>
-          Revise my terms
-        </button>
+        {reply.stance === "countered" ? (
+          <button type="button" onClick={onRevise}>
+            Revise my terms
+          </button>
+        ) : null}
+        {reply.stance !== "accepted" ? (
+          <button type="button" onClick={onHold}>
+            {reply.stance === "walked" ? "Go to the loss debrief" : "Hold my terms"}
+          </button>
+        ) : null}
       </div>
       <p className="negotiation-policy">
         Terms are the role-play overlay. Landed cost, cash cycle, shelf life and margin cap stay
@@ -186,7 +205,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
   const [coachPrompt, setCoachPrompt] = useState<{ id: number; question: string } | null>(null);
   const [runtimeDay, setRuntimeDay] = useState(0);
   const [instrumentsOpen, setInstrumentsOpen] = useState(false);
-  const [rightTab, setRightTab] = useState<"coach" | "evidence">("coach");
+  const [rightTab, setRightTab] = useState<"coach" | "evidence" | "ledger">("coach");
   const [selectedNode, setSelectedNode] = useState<RuntimeNodeId | null>(null);
   const [showAlternative, setShowAlternative] = useState(false);
   const [challenge, setChallenge] = useState<MissionChallenge | null>(null);
@@ -255,6 +274,22 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
   );
   const displayedState = showAlternative ? alternativeState : activeState;
   const displayedRun = showAlternative ? alternativeRun : activeRun;
+  const missionOps = useMemo(
+    () => ({
+      nodes: activeRun.nodes.map((node) => ({
+        id: node.id,
+        name: node.name,
+        cargoMt: node.cargoMt,
+        status: node.status,
+        risk: activeRun.risk.level,
+        current: activeRun.currentNode === node.id,
+      })),
+      selected: selectedNode,
+      volumeMt: activeState.volume,
+      onSelect: (id: (typeof activeRun.nodes)[number]["id"]) => setSelectedNode(id),
+    }),
+    [activeRun, selectedNode, activeState.volume],
+  );
   const checks = useMemo(() => checksForSeat(FIRST_MISSION, seat), [seat]);
   const mastery = useMemo(
     () => (progress ? evaluateMastery(FIRST_MISSION, seat, progress) : []),
@@ -333,7 +368,20 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
         ...currentValue.decisions.filter((item) => item.phase !== phaseToChange),
         decision,
       ],
+      negotiation: {
+        pilot: currentValue.negotiation?.pilot ?? 0,
+        scale: currentValue.negotiation?.scale ?? 0,
+        [phaseToChange]: (currentValue.negotiation?.[phaseToChange] ?? 0) + 1,
+      },
       phase: phaseToChange === "pilot" ? "pilot-result" : "scale-result",
+    }));
+  }
+
+  function walkAway(phase: MissionDecisionPhase) {
+    updateProgress((currentValue) => ({
+      ...currentValue,
+      dealLost: { phase, at: Date.now() },
+      phase: "debrief",
     }));
   }
 
@@ -389,6 +437,13 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
       const chosenLabel =
         check.options.find((option) => option.id === chosen)?.label ?? "unanswered";
       lines.push(`- ${check.prompt} — ${chosenLabel}`);
+    }
+    if (progress.dealLost) {
+      lines.push(
+        "",
+        "## Deal outcome",
+        `- The counterparty walked at the ${progress.dealLost.phase} phase.`,
+      );
     }
     if (progress.transfer) {
       lines.push(
@@ -520,6 +575,10 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
     const learningRecordCode = encodeLearningRecord(
       makeLearningRecord(progress, progress.startedAt),
     );
+    const roleOutcome = evaluateRoleOutcome(FIRST_MISSION, seat, decisions, scaleState, {
+      dealLost: progress.dealLost,
+      rounds: progress.negotiation,
+    });
     return (
       <div className="sim-page debrief-page">
         <SimHeader inputs={inputs} />
@@ -527,12 +586,13 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
           <div>
             <p className="kicker">Mission 01 · Debrief · {seatSpec.label}</p>
             <h1>
-              The route flipped.
-              <em>Show the reasoning.</em>
+              {progress.dealLost ? "The order was lost." : "The route flipped."}
+              <em>{progress.dealLost ? "Show what you would change." : "Show the reasoning."}</em>
             </h1>
             <p>
-              Take the unseen transfer case, then use the checks to diagnose the original mission.
-              The evidence profile updates as you answer; no points are assigned.
+              {progress.dealLost
+                ? "The counterparty walked. The workbook still shows the lane economics, but this order did not happen. Use the debrief to diagnose the offer and the walk-away, then restart."
+                : "Take the unseen transfer case, then use the checks to diagnose the original mission. The evidence profile updates as you answer; no points are assigned."}
             </p>
           </div>
           <div className="debrief-actions">
@@ -578,6 +638,12 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
 
         <div className="debrief-grid">
           <div className="debrief-main">
+            <section className={`role-outcome is-${roleOutcome.status}`}>
+              <p className="kicker">Your mandate · {seatSpec.label}</p>
+              <h2>{roleOutcome.label}</h2>
+              <p>{roleOutcome.detail}</p>
+              <p className="role-outcome-mandate">{roleOutcome.mandate}</p>
+            </section>
             {challenge && challengeFrom && challengeFromLanded !== null ? (
               <section className="challenge-card">
                 <p className="kicker">Seat exchange</p>
@@ -673,7 +739,14 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
     : undefined;
   const negotiation =
     resultPhase && resultDecision
-      ? negotiate(FIRST_MISSION, seat, resultPhase, resultDecision, activeState)
+      ? negotiate(
+          FIRST_MISSION,
+          seat,
+          resultPhase,
+          resultDecision,
+          activeState,
+          progress?.negotiation?.[resultPhase] ?? 1,
+        )
       : null;
   const pressure = pressureLine(seat, activeState.volume, activeState);
   const selectedRuntimeNode = selectedNode
@@ -786,6 +859,16 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
             }
           />
           <CockpitMetric
+            label="Facility"
+            value={`${eur(activeRun.facilityUsed, 0)} / ${eur(activeRun.facilityLimit, 0)}`}
+            note={`${eur(activeRun.facilityHeadroom, 0)} headroom`}
+            onWhy={() =>
+              askWhy(
+                `Why is the working-capital facility ${eur(activeRun.facilityUsed, 0)} used against ${eur(activeRun.facilityLimit, 0)} at day ${Math.round(activeRun.day)}?`,
+              )
+            }
+          />
+          <CockpitMetric
             label={roleLabel}
             value={eur(activeState.books.profit, 0)}
             note={roleNote}
@@ -804,7 +887,9 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
               <p className="kicker">Your chair</p>
               <h2>{seatSpec.label}</h2>
               <em>{seatSpec.short}</em>
+              <p className="cockpit-mandate">Mandate: {seatSpec.mandate}</p>
               <p className="cockpit-objective">{seatSpec.objective}</p>
+              <p className="cockpit-private">You do not see the other chairs' books.</p>
             </section>
             <Inbox messages={visibleMessages} />
             <section className="cockpit-card cockpit-ledger">
@@ -831,6 +916,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
               <MissionVoyage
                 state={displayedState}
                 progress={showAlternative ? displayedRun.routeProgress : activeRun.routeProgress}
+                ops={missionOps}
               />
             </div>
             <div className="cockpit-map-controls">
@@ -914,6 +1000,16 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                           : "released"}
                     </dd>
                   </div>
+                  <div>
+                    <dt>Lots here</dt>
+                    <dd>
+                      {mt(
+                        activeRun.lots
+                          .filter((lot) => lot.location === selectedRuntimeNode.id)
+                          .reduce((sum, lot) => sum + lot.mt, 0),
+                      )}
+                    </dd>
+                  </div>
                 </dl>
               </aside>
             ) : null}
@@ -939,6 +1035,15 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
               >
                 Evidence
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "ledger"}
+                className={rightTab === "ledger" ? "on" : ""}
+                onClick={() => setRightTab("ledger")}
+              >
+                Ledger
+              </button>
             </div>
             {rightTab === "coach" ? (
               <MissionCoach
@@ -949,8 +1054,10 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                 facts={activeFacts}
                 prompt={coachPrompt}
               />
-            ) : (
+            ) : rightTab === "evidence" ? (
               <EvidencePanel facts={activeFacts} sources={FIRST_MISSION.sources} />
+            ) : (
+              <LedgerPanel run={activeRun} />
             )}
             <div className="cockpit-save">
               <p className="kicker">Guest run</p>
@@ -995,7 +1102,11 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                 <div>
                   <span>Rotterdam hub</span>
                   <strong>{eurKg(hub.landedPerSaleableKg)}</strong>
-                  <em>Margin {pct(activeState.inputs.hubMargin, 2)} · consolidation</em>
+                  <em>
+                    {seat === "intermediary"
+                      ? `Margin ${pct(activeState.inputs.hubMargin, 2)} · consolidation`
+                      : "Cleared stock · consolidation"}
+                  </em>
                 </div>
               </div>
               <button type="button" className="mission-primary" onClick={() => go("pilot")}>
@@ -1024,6 +1135,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                     if (negotiation.counter) submitDecision(negotiation.phase, negotiation.counter);
                   }}
                   onRevise={() => go(negotiation.phase)}
+                  onHold={() => walkAway(negotiation.phase)}
                 />
               ) : null}
               <p className="kicker">Pilot consequence</p>
@@ -1035,9 +1147,11 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                     ? "The invoice changes with the Incoterm, but the legs you fund change too. Your seat is about cash and risk as much as price."
                     : "At 12 MT the buyer’s direct alternative is weak, so your margin can sit near the top of the range. That cap moves with the buyer’s volume."}
               </p>
-              <button type="button" className="mission-primary" onClick={() => go("scale")}>
-                Take the order to 44 MT
-              </button>
+              {negotiation?.stance === "accepted" ? (
+                <button type="button" className="mission-primary" onClick={() => go("scale")}>
+                  Take the order to 44 MT
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -1069,6 +1183,7 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                     if (negotiation.counter) submitDecision(negotiation.phase, negotiation.counter);
                   }}
                   onRevise={() => go(negotiation.phase)}
+                  onHold={() => walkAway(negotiation.phase)}
                 />
               ) : null}
               <p className="kicker">Scale consequence</p>
@@ -1080,9 +1195,11 @@ export function Mission({ inputs = BASELINE }: { inputs?: Inputs }) {
                     ? "A larger programme changes the cash and risk you are being asked to carry, even when the invoice looks more impressive. Compare the funded legs, not just the top line."
                     : "The buyer can now fill containers and carry the import overhead. Your margin headroom has to respect that outside option; price alone may no longer keep the account."}
               </p>
-              <button type="button" className="mission-primary" onClick={() => go("debrief")}>
-                Go to the debrief
-              </button>
+              {negotiation?.stance === "accepted" ? (
+                <button type="button" className="mission-primary" onClick={() => go("debrief")}>
+                  Go to the debrief
+                </button>
+              ) : null}
             </div>
           ) : null}
         </section>

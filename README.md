@@ -42,10 +42,11 @@ npm run dev             # prebuilds Fairway, then serves the normal dev server
 ```
 
 The `/fairway` entry is seat-first: a cinematic 3D lane, three chairs and a
-36-minute Mission 01 control room. The cockpit now has a day-level cycle with
-cargo, inventory, documents and cash, compact instruments, an operational chain
-board, deterministic counterparty counters, an evidence workbench, a stress lab,
-a transfer bench, a shareable seat exchange and an instructor cohort room at
+36-minute Mission 01 control room. The cockpit now has an event-folded cycle with container lots,
+cash ledger, inventory, documents and a working-capital facility, 3D node markers
+and clickable projected labels, role mandates with private books, two-round
+counterparty negotiation with real walk-aways, an evidence workbench, a stress
+lab, a transfer bench, a shareable seat exchange and an instructor cohort room at
 `/fairway/#/cohort`. The cohort room works from pasted record codes or a live
 cohort code backed by `fairway_cohorts` / `fairway_cohort_records`. The editorial
 workbook story stays available at `/fairway/#/lane`.

@@ -31,7 +31,7 @@ describe("Fairway mission page", () => {
       },
     });
     fireEvent.click(screen.getByRole("button", { name: "Commit pilot decision" }));
-
+    fireEvent.click(await screen.findByRole("button", { name: /Accept the counter/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Take the order to 44 MT" }));
     fireEvent.change(screen.getByLabelText("Why this choice?"), {
       target: {
@@ -40,6 +40,7 @@ describe("Fairway mission page", () => {
       },
     });
     fireEvent.click(screen.getByRole("button", { name: "Commit scale decision" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Accept the counter/ }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Go to the debrief" }));
 

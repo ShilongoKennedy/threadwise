@@ -91,6 +91,7 @@ export interface MissionSeatSpec {
   pilotPrompt: string;
   scalePrompt: string;
   roleCheckId: string;
+  mandate: string;
   inbox: MissionInboxMessage[];
 }
 
@@ -130,6 +131,8 @@ export interface MissionProgress {
   decisions: MissionDecision[];
   checks: Record<string, string>;
   transfer?: MissionTransferResult;
+  negotiation?: { pilot: number; scale: number };
+  dealLost?: { phase: MissionDecisionPhase; at: number };
   startedAt: number;
   updatedAt: number;
 }

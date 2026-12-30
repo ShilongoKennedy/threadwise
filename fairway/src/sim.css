@@ -399,7 +399,7 @@
 .cockpit-progress li.on { border-top: 2px solid #e2a48d; color: #fff; padding-top: 5px; }
 .cockpit-hud {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
   border-bottom: 1px solid rgba(245, 242, 235, 0.13);
   background: rgba(12, 20, 28, 0.82);
@@ -2011,3 +2011,135 @@
   .cohort-live-create { grid-template-columns: 1fr; }
   .cohort-live-link { grid-template-columns: 1fr; }
 }
+
+
+.cockpit-mandate {
+  margin-top: 10px;
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cockpit-private { color: #71838d; font-size: 10px; line-height: 1.4; margin-top: 6px; }
+.negotiation-round {
+  margin-top: 8px;
+  color: #8fa1aa;
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.role-outcome {
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(245, 242, 235, 0.16);
+  border-left: 3px solid #e2a48d;
+  background: rgba(12, 20, 28, 0.62);
+}
+.role-outcome.is-held { border-left-color: #7fbfa4; }
+.role-outcome.is-missed { border-left-color: #d67b6b; }
+.role-outcome.is-lost { border-left-color: #8d2f24; }
+.role-outcome .kicker { color: #e2a48d; }
+.role-outcome h2 {
+  margin: 5px 0 7px;
+  color: #f5f2eb;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 0.92;
+}
+.role-outcome p:not(.kicker) { color: #aebdc5; font-size: 12px; line-height: 1.45; }
+.role-outcome-mandate {
+  margin-top: 9px;
+  color: #e2a48d !important;
+  font-family: var(--mono);
+  font-size: 9px !important;
+  text-transform: uppercase;
+}
+.ledger-panel { color: #dce5e9; }
+.ledger-panel .evidence-head .kicker { color: #e2a48d; }
+.ledger-panel .evidence-head h2 {
+  margin: 5px 0 7px;
+  color: #f5f2eb;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 0.92;
+}
+.ledger-panel .evidence-head > p:last-child { color: #9fb0b9; font-size: 11px; line-height: 1.42; }
+.ledger-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 12px;
+  background: rgba(245, 242, 235, 0.12);
+}
+.ledger-stats > div { padding: 9px; background: rgba(12, 20, 28, 0.8); }
+.ledger-stats span { display: block; color: #7f919a; font-family: var(--mono); font-size: 8px; text-transform: uppercase; }
+.ledger-stats strong { display: block; margin-top: 4px; color: #f5f2eb; font-family: var(--mono); font-size: 13px; font-weight: 500; }
+.ledger-stats em { display: block; color: #72848e; font-family: var(--mono); font-size: 8px; font-style: normal; margin-top: 2px; }
+.ledger-table { margin-top: 12px; border-top: 1px solid rgba(245, 242, 235, 0.12); }
+.ledger-table article { padding: 8px 0; border-bottom: 1px solid rgba(245, 242, 235, 0.08); }
+.ledger-table article.upcoming { opacity: 0.45; }
+.ledger-table article > div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.ledger-table span { color: #7f919a; font-family: var(--mono); font-size: 8px; text-transform: uppercase; }
+.ledger-table strong { color: #dce5e9; font-size: 11px; font-weight: 400; }
+.ledger-table b { display: block; margin-top: 2px; color: #f5f2eb; font-family: var(--mono); font-size: 10px; font-weight: 500; }
+.ledger-table article.revenue b { color: #7fbfa4; }
+.ledger-table em { display: block; margin-top: 2px; color: #72848e; font-family: var(--mono); font-size: 8px; font-style: normal; }
+.ledger-lots { margin-top: 16px; }
+.ledger-lots .kicker { color: #e2a48d; }
+.ledger-lots article { padding: 7px 0; border-top: 1px solid rgba(245, 242, 235, 0.1); }
+.ledger-lots span { color: #e2a48d; font-family: var(--mono); font-size: 8px; }
+.ledger-lots strong { display: block; margin-top: 2px; color: #dce5e9; font-family: var(--mono); font-size: 9px; font-weight: 500; }
+.ledger-lots em { display: block; margin-top: 2px; color: #72848e; font-size: 9px; font-style: normal; line-height: 1.35; }
+@media (max-width: 1180px) {
+  .cockpit-hud { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* True 3D operational node labels, projected from the scene. */
+
+.mission-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.mission-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 5px 8px;
+  border: 1px solid rgba(245, 242, 235, 0.22);
+  border-left: 2px solid #e2a48d;
+  background: rgba(5, 8, 13, 0.8);
+  color: #dce5e9;
+  text-align: left;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+}
+.mission-pin span {
+  color: #e2a48d;
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mission-pin strong {
+  color: #f5f2eb;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mission-pin.is-current { border-left-color: #f5f2eb; background: rgba(12, 20, 28, 0.94); }
+.mission-pin.is-risk { border-left-color: #d67b6b; }
+.mission-pin.is-selected { border-color: #f5f2eb; }
+.mission-pin:hover { border-color: #e2a48d; }
+.mission-pin:focus-visible { outline: 2px solid #f5f2eb; outline-offset: 2px; }
+.landing-orbit .mission-pin { display: none; }

@@ -213,6 +213,7 @@ export const FIRST_MISSION: MissionSpec = {
       scalePrompt:
         "The 44 MT programme is on the table. The retailer asks for DDP. Accept, counter or keep the offer.",
       roleCheckId: "role-producer",
+      mandate: "Keep the retailer and protect your cash.",
       inbox: [
         {
           phase: "pilot",
@@ -240,6 +241,7 @@ export const FIRST_MISSION: MissionSpec = {
       pilotPrompt: "Decide how to source the 12 MT trial and what contract terms to accept.",
       scalePrompt: "The retailer expands the programme to 44 MT. Re-decide the route and terms.",
       roleCheckId: "role-buyer",
+      mandate: "Buy the programme at the lower landed cost with shelf to sell.",
       inbox: [
         {
           phase: "pilot",
@@ -267,6 +269,7 @@ export const FIRST_MISSION: MissionSpec = {
       scalePrompt:
         "At 44 MT the buyer can fill containers and carry its own import overhead. Decide how to respond.",
       roleCheckId: "role-intermediary",
+      mandate: "Keep the account inside the buyer's direct alternative.",
       inbox: [
         {
           phase: "pilot",

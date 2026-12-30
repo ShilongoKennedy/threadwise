@@ -578,6 +578,7 @@ export function freshProgress(spec: MissionSpec, seat: MissionRole, now = Date.n
     phase: 'brief',
     decisions: [],
     checks: {},
+    negotiation: { pilot: 0, scale: 0 },
     startedAt: now,
     updatedAt: now,
   }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MissionState } from "../missions";
+import type { MissionOps } from "../spatial/ops";
 import { VoyageStage } from "./VoyageStage";
 
 /**
@@ -12,10 +13,12 @@ export function MissionVoyage({
   state,
   progress = 1,
   variant = "mission",
+  ops,
 }: {
   state: MissionState;
   progress?: number;
   variant?: "landing" | "mission";
+  ops?: MissionOps;
 }) {
   const [reduced, setReduced] = useState(false);
   const placeRef = useRef<((t: number) => void) | null>(null);
@@ -60,6 +63,7 @@ export function MissionVoyage({
         voyage={progress}
         onVoyage={onVoyage}
         reduced={reduced}
+        ops={ops}
       />
     </div>
   );

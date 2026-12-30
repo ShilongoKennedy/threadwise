@@ -9,7 +9,7 @@ import type {
   MissionState,
 } from "./types";
 
-export type NegotiationStance = "accepted" | "countered";
+export type NegotiationStance = "accepted" | "countered" | "walked";
 
 export interface NegotiationReply {
   id: string;
@@ -18,6 +18,8 @@ export interface NegotiationReply {
   headline: string;
   body: string;
   stance: NegotiationStance;
+  round: number;
+  maxRounds: number;
   currentTerms: string;
   counterTerms: string | null;
   counter: MissionDecision | null;
@@ -87,17 +89,27 @@ export function negotiate(
   phase: MissionDecisionPhase,
   decision: MissionDecision,
   state: MissionState,
+  round = 1,
 ): NegotiationReply {
   const above = state.volume >= (state.sim.breakEvenMt ?? 12.1);
-  const base = { id: `${spec.id}-${seat}-${phase}-reply`, phase, policy: "role-play" as const };
+  const maxRounds = 2;
+  const roundNumber = Math.max(1, Math.min(maxRounds, round));
+  const base = {
+    id: `${spec.id}-${seat}-${phase}-reply`,
+    phase,
+    policy: "role-play" as const,
+    round: roundNumber,
+    maxRounds,
+  };
 
   if (decision.kind === "intermediary") {
     const cap = state.hubMarginCap;
     const chosen = decision.hubMargin;
     const capValue = cap ?? chosen;
     const accepted = cap !== null && chosen <= cap + 1e-9;
-    const counterTerms = accepted ? null : `${pct(capValue, 2)} hub margin`;
-    const counter: MissionDecision | null = accepted
+    const walked = !accepted && roundNumber >= maxRounds;
+    const counterTerms = accepted || walked ? null : `${pct(capValue, 2)} hub margin`;
+    const counter: MissionDecision | null = accepted || walked
       ? null
       : {
           kind: "intermediary",
@@ -108,12 +120,18 @@ export function negotiate(
         };
     return {
       ...base,
-      stance: accepted ? "accepted" : "countered",
+      stance: accepted ? "accepted" : walked ? "walked" : "countered",
       from: "Helsinki buyer",
-      headline: accepted ? "The buyer accepts your margin" : "The buyer counters on margin",
+      headline: accepted
+        ? "The buyer accepts your margin"
+        : walked
+          ? "The buyer walks away"
+          : "The buyer counters on margin",
       body: accepted
         ? `At ${state.volume} MT your ${pct(chosen, 2)} hub margin sits inside the direct-import cap of ${pct(capValue, 2)}. They will place the order. The workbook's margin cap is the buyer's alternative, not a live quote.`
-        : `At ${state.volume} MT the buyer can fill containers directly, so the workbook caps your margin at ${pct(capValue, 2)}. At ${pct(chosen, 2)} they counter at the cap and will walk above it.`,
+        : walked
+          ? `You held ${pct(chosen, 2)} after a counter. The buyer's direct alternative caps the order at ${pct(capValue, 2)}; they have walked. This order is lost.`
+          : `At ${state.volume} MT the buyer can fill containers directly, so the workbook caps your margin at ${pct(capValue, 2)}. At ${pct(chosen, 2)} they counter at the cap and will walk above it.`,
       currentTerms: `${pct(chosen, 2)} hub margin`,
       counterTerms,
       counter,
@@ -136,28 +154,30 @@ export function negotiate(
   const target = seat === "producer" ? buyerTarget(above) : sellerTarget(above);
   const thresholdScore = seat === "producer" ? buyerScore(target) : sellerScore(target);
   const accepted = seat === "producer" ? score >= thresholdScore : score >= thresholdScore;
+  const walked = !accepted && roundNumber >= maxRounds;
   const targetTerms = findTerms(target);
-  const counterTerms = accepted ? null : termsLabel(targetTerms);
-  const counter: MissionDecision | null = accepted
-    ? null
-    : seat === "producer"
-      ? {
-          kind: "producer",
-          phase,
-          incoterm: targetTerms.incoterm,
-          payTerm: targetTerms.payTerm,
-          rationale: `Accepted the retailer's counter: ${termsLabel(targetTerms)}.`,
-          at: decision.at,
-        }
-      : {
-          kind: "buyer",
-          phase,
-          route: decision.kind === "buyer" ? decision.route : "direct",
-          incoterm: targetTerms.incoterm,
-          payTerm: targetTerms.payTerm,
-          rationale: `Accepted the supplier's counter: ${termsLabel(targetTerms)}.`,
-          at: decision.at,
-        };
+  const counterTerms = accepted || walked ? null : termsLabel(targetTerms);
+  const counter: MissionDecision | null =
+    accepted || walked
+      ? null
+      : seat === "producer"
+        ? {
+            kind: "producer",
+            phase,
+            incoterm: targetTerms.incoterm,
+            payTerm: targetTerms.payTerm,
+            rationale: `Accepted the retailer's counter: ${termsLabel(targetTerms)}.`,
+            at: decision.at,
+          }
+        : {
+            kind: "buyer",
+            phase,
+            route: decision.kind === "buyer" ? decision.route : "direct",
+            incoterm: targetTerms.incoterm,
+            payTerm: targetTerms.payTerm,
+            rationale: `Accepted the supplier's counter: ${termsLabel(targetTerms)}.`,
+            at: decision.at,
+          };
 
   const power = above
     ? "At 44 MT the buyer can fill containers and carry the import overhead."
@@ -167,17 +187,23 @@ export function negotiate(
     ? seat === "producer"
       ? "The retailer accepts your terms"
       : "The supplier accepts your terms"
-    : seat === "producer"
-      ? "The retailer counters your terms"
-      : "The supplier counters your terms";
+    : walked
+      ? seat === "producer"
+        ? "The retailer walks away"
+        : "The supplier walks away"
+      : seat === "producer"
+        ? "The retailer counters your terms"
+        : "The supplier counters your terms";
   return {
     ...base,
-    stance: accepted ? "accepted" : "countered",
+    stance: accepted ? "accepted" : walked ? "walked" : "countered",
     from,
     headline,
     body: accepted
       ? `${power} They accept ${termsLabel(terms)}. Your current cash cycle is ${currentCash}. The workbook prices the lane, not this negotiation; this is the role-play counter.`
-      : `${power} They counter to ${termsLabel(targetTerms)}. At your offered ${termsLabel(terms)} the cash cycle is ${currentCash}. Accept the counter or hold your terms and see whether the relationship survives. The negotiation policy is role-play; the ledger stays workbook-locked.`,
+      : walked
+        ? `${power} They counter once. You held ${termsLabel(terms)}. They walk. This order is lost; restart the mission to test another offer.`
+        : `${power} They counter to ${termsLabel(targetTerms)}. At your offered ${termsLabel(terms)} the cash cycle is ${currentCash}. Accept the counter, revise your terms, or hold them and risk the order. The negotiation policy is role-play; the ledger stays workbook-locked.`,
     currentTerms: termsLabel(terms),
     counterTerms,
     counter,

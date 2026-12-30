@@ -8,6 +8,7 @@ import {
   compareShock,
   decodeLearningRecord,
   encodeLearningRecord,
+  evaluateRoleOutcome,
   makeLearningRecord,
   parseLearningRecords,
   counterpartSeat,
@@ -43,6 +44,18 @@ const buyer: MissionDecision[] = [
 ];
 
 describe("Fairway v3 runtime", () => {
+  it("splits the programme into lots and folds a cash ledger with a facility", () => {
+    const state = buildMissionState(FIRST_MISSION, "buyer", buyer);
+    const run = buildMissionRun(state);
+    expect(run.lots).toHaveLength(2);
+    expect(run.lots[0]?.mt).toBeCloseTo(22, 6);
+    expect(run.ledger.length).toBeGreaterThan(4);
+    expect(run.facilityLimit).toBeGreaterThan(0);
+    expect(run.facilityUsed).toBeGreaterThanOrEqual(0);
+    expect(run.ledger.some((entry) => entry.category === "revenue")).toBe(true);
+    expect(run.ledger.some((entry) => entry.category === "cost")).toBe(true);
+  });
+
   it("turns the locked workbook into a day-level teaching cycle", () => {
     const state = buildMissionState(FIRST_MISSION, "buyer", buyer, {
       scope: "pilot",
@@ -97,6 +110,36 @@ describe("Fairway counterparty negotiation", () => {
       expect(reply.counter.hubMargin).toBeCloseTo(0.0311, 3);
     }
     expect(reply.sourceIds).toContain("workbook-01");
+  });
+
+  it("walks away after the final refused offer", () => {
+    const state = buildMissionState(FIRST_MISSION, "producer", [], {
+      scope: "scale",
+      volume: 44,
+    });
+    const fob: MissionDecision = {
+      kind: "producer",
+      phase: "scale",
+      incoterm: "FOB Walvis Bay",
+      payTerm: "100% Prepay",
+      rationale: "Hold the seller-friendly terms.",
+      at: 1,
+    };
+    const first = negotiate(FIRST_MISSION, "producer", "scale", fob, state, 1);
+    expect(first.stance).toBe("countered");
+    const second = negotiate(FIRST_MISSION, "producer", "scale", fob, state, 2);
+    expect(second.stance).toBe("walked");
+    expect(second.counter).toBeNull();
+  });
+
+  it("evaluates a buyer mandate and a lost deal", () => {
+    const state = buildMissionState(FIRST_MISSION, "buyer", buyer);
+    const held = evaluateRoleOutcome(FIRST_MISSION, "buyer", buyer, state);
+    expect(held.status).toBe("held");
+    const lost = evaluateRoleOutcome(FIRST_MISSION, "buyer", buyer, state, {
+      dealLost: { phase: "scale", at: 2 },
+    });
+    expect(lost.status).toBe("lost");
   });
 
   it("lets the retailer accept DDP + Net 60 at 44 MT and counter weaker terms", () => {

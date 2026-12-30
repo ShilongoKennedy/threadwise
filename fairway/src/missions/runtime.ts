@@ -59,6 +59,28 @@ export interface RuntimeRisk {
   level: "normal" | "elevated";
 }
 
+export interface RunLot {
+  id: string;
+  container: number;
+  mt: number;
+  fillRate: number;
+  location: "windhoek" | "sea" | "rotterdam" | "feeder" | "helsinki";
+  status: "loading" | "in-transit" | "held" | "arrived";
+  ageDays: number;
+  shelfDays: number;
+}
+
+export interface CashEntry {
+  id: string;
+  day: number;
+  label: string;
+  amount: number;
+  category: "cost" | "revenue" | "finance" | "accrual";
+  upcoming: boolean;
+  balance: number;
+  facilityUsed: number;
+}
+
 export interface MissionRun {
   day: number;
   timelineDays: number;
@@ -77,6 +99,15 @@ export interface MissionRun {
   nodes: RuntimeNode[];
   events: RuntimeEvent[];
   documents: RuntimeDocument[];
+  lots: RunLot[];
+  ledger: CashEntry[];
+  cashBalance: number;
+  facilityLimit: number;
+  facilityUsed: number;
+  facilityHeadroom: number;
+  peakFacility: number;
+  costToDate: number;
+  revenueToDate: number;
   nextEvent: RuntimeEvent | null;
   latestEvent: RuntimeEvent | null;
 }
@@ -84,6 +115,188 @@ export interface MissionRun {
 function clampDay(day: number, timelineDays: number): number {
   if (!Number.isFinite(day)) return timelineDays;
   return Math.max(0, Math.min(timelineDays, day));
+}
+
+function buildRunLots(
+  state: MissionState,
+  day: number,
+  inland: number,
+  hubArrival: number,
+  feederDepart: number,
+  arrival: number,
+): RunLot[] {
+  const { sim } = state;
+  const boxes = Math.max(1, Math.ceil(state.volume / 22));
+  const perBox = state.volume / boxes;
+  return Array.from({ length: boxes }, (_, index) => {
+    const location: RunLot["location"] =
+      day < inland
+        ? "windhoek"
+        : day < hubArrival
+          ? "sea"
+          : day < feederDepart
+            ? "rotterdam"
+            : day < arrival
+              ? "feeder"
+              : "helsinki";
+    const status: RunLot["status"] =
+      location === "windhoek"
+        ? "loading"
+        : location === "rotterdam"
+          ? "held"
+          : location === "helsinki"
+            ? "arrived"
+            : "in-transit";
+    return {
+      id: `LOT-${String(index + 1).padStart(2, "0")}`,
+      container: index + 1,
+      mt: perBox,
+      fillRate: perBox / 22,
+      location,
+      status,
+      ageDays: day,
+      shelfDays: Math.max(0, sim.shelfLife - day),
+    };
+  });
+}
+
+function foldLedger(
+  raw: Array<{
+    id: string;
+    day: number;
+    label: string;
+    amount: number;
+    category: CashEntry["category"];
+  }>,
+  day: number,
+  books: MissionState["books"],
+  cashTied: number,
+): {
+  ledger: CashEntry[];
+  cashBalance: number;
+  facilityLimit: number;
+  facilityUsed: number;
+  facilityHeadroom: number;
+  peakFacility: number;
+  costToDate: number;
+  revenueToDate: number;
+} {
+  const sorted = [...raw].sort((a, b) => a.day - b.day || a.id.localeCompare(b.id));
+  let cash = 0;
+  let facility = 0;
+  let peak = 0;
+  let costToDate = 0;
+  let revenueToDate = 0;
+  const ledger = sorted.map((entry) => {
+    const upcoming = day < entry.day;
+    if (!upcoming) {
+      if (entry.amount >= 0) {
+        const repay = Math.min(facility, entry.amount);
+        facility -= repay;
+        cash += entry.amount - repay;
+        if (entry.category === "revenue") revenueToDate += entry.amount;
+      } else if (cash + entry.amount >= 0) {
+        cash += entry.amount;
+        if (entry.category === "cost" || entry.category === "finance") costToDate += -entry.amount;
+      } else {
+        const draw = -(cash + entry.amount);
+        facility += draw;
+        cash = 0;
+        peak = Math.max(peak, facility);
+        if (entry.category === "cost" || entry.category === "finance") costToDate += -entry.amount;
+      }
+    }
+    return { ...entry, upcoming, balance: cash, facilityUsed: facility };
+  });
+  const facilityLimit = Math.max(1, Math.abs(cashTied) * 1.5, books.cost * 0.3);
+  return {
+    ledger,
+    cashBalance: cash,
+    facilityLimit,
+    facilityUsed: facility,
+    facilityHeadroom: facilityLimit - facility,
+    peakFacility: peak,
+    costToDate,
+    revenueToDate,
+  };
+}
+
+function ledgerEntries(
+  state: MissionState,
+  inland: number,
+  hubArrival: number,
+  arrival: number,
+  cashCycleDays: number,
+): Array<{
+  id: string;
+  day: number;
+  label: string;
+  amount: number;
+  category: CashEntry["category"];
+}> {
+  const { sim, books, inputs, route } = state;
+  const seat = books.seat;
+  const stack = route === "direct" ? sim.direct.stack : sim.hub.stack;
+  const entries: Array<{
+    id: string;
+    day: number;
+    label: string;
+    amount: number;
+    category: CashEntry["category"];
+  }> = [];
+  const add = (
+    id: string,
+    day: number,
+    label: string,
+    amount: number,
+    category: CashEntry["category"],
+  ) => {
+    entries.push({ id, day, label, amount, category });
+  };
+  if (seat === "buyer") {
+    add("goods", 0, "Supplier goods invoice", -stack.fob, "cost");
+    add("haul", inland, "Main haul and cold chain", -stack.logistics, "cost");
+    add(
+      "border",
+      hubArrival,
+      "Customs, duty and insurance",
+      -(stack.border + stack.insurance + stack.duty),
+      "cost",
+    );
+    add(
+      "overhead",
+      arrival,
+      "Import overhead and hub margin",
+      -(stack.overhead + stack.hubMargin),
+      "cost",
+    );
+    add("finance", cashCycleDays, "Working capital and LC cost", -stack.workingCapital, "finance");
+    add("sale", arrival, "Wholesale sale invoiced", 0, "accrual");
+    add("collection", cashCycleDays, "Wholesale receipts", books.revenue, "revenue");
+  } else if (seat === "exporter") {
+    const originAnnual = sim.direct.containers * sim.originPerCont;
+    const oceanAnnual = sim.direct.containers * sim.freightPerCont;
+    const insurance = sim.direct.stack.insurance;
+    const borderDuty = sim.direct.stack.border + sim.direct.stack.duty;
+    const destDelivery = sim.direct.containers * sim.destPerCont;
+    const origin = inputs.incoterm !== "EXW Windhoek" ? originAnnual : 0;
+    const freight =
+      inputs.incoterm === "CIF Helsinki" || inputs.incoterm === "DDP Helsinki"
+        ? oceanAnnual + insurance
+        : 0;
+    const imported =
+      inputs.incoterm === "DDP Helsinki" ? borderDuty + destDelivery + sim.overheadEur : 0;
+    add("origin", 0, "Origin, export and inland", -origin, "cost");
+    add("freight", inland, "Main haul and insurance", -freight, "cost");
+    add("import", hubArrival, "Import clearance and delivery", -imported, "cost");
+    add("invoice", arrival, "Invoice to retailer", 0, "accrual");
+    add("collection", cashCycleDays, "Retailer collection", books.revenue, "revenue");
+  } else {
+    add("buyin", hubArrival, "Buy-in at the hub", -books.cost, "cost");
+    add("sale", arrival, "Sale to the buyer", 0, "accrual");
+    add("collection", cashCycleDays, "Buyer collection", books.revenue, "revenue");
+  }
+  return entries;
 }
 
 export function buildMissionRun(state: MissionState, requestedDay?: number): MissionRun {
@@ -127,6 +340,13 @@ export function buildMissionRun(state: MissionState, requestedDay?: number): Mis
             : "helsinki";
   const shelfNow = Math.max(0, sim.shelfLife - day);
   const shelfAtArrival = sim.remainingShelf[route];
+  const lots = buildRunLots(state, day, inland, hubArrival, feederDepart, arrival);
+  const ledger = foldLedger(
+    ledgerEntries(state, inland, hubArrival, arrival, cashCycleDays),
+    day,
+    books,
+    books.cashTied,
+  );
 
   const documentBase: Array<Omit<RuntimeDocument, "status">> = [
     {
@@ -351,6 +571,15 @@ export function buildMissionRun(state: MissionState, requestedDay?: number): Mis
     nodes,
     events,
     documents,
+    lots,
+    ledger: ledger.ledger,
+    cashBalance: ledger.cashBalance,
+    facilityLimit: ledger.facilityLimit,
+    facilityUsed: ledger.facilityUsed,
+    facilityHeadroom: ledger.facilityHeadroom,
+    peakFacility: ledger.peakFacility,
+    costToDate: ledger.costToDate,
+    revenueToDate: ledger.revenueToDate,
     nextEvent: upcoming,
     latestEvent: latest,
   };

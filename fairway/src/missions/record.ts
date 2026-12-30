@@ -11,6 +11,7 @@ export interface LearningRecord {
   decisions: MissionDecision[];
   checks: Record<string, string>;
   transfer?: MissionTransferResult;
+  dealLost?: { phase: "pilot" | "scale"; at: number };
   at: number;
 }
 
@@ -42,6 +43,7 @@ export function makeLearningRecord(progress: MissionProgress, at = Date.now()): 
     decisions: progress.decisions.map((decision) => ({ ...decision })),
     checks: { ...progress.checks },
     ...(progress.transfer ? { transfer: progress.transfer } : {}),
+    ...(progress.dealLost ? { dealLost: progress.dealLost } : {}),
     at,
   };
 }
@@ -87,6 +89,14 @@ export function decodeLearningRecord(code: string): LearningRecord | null {
       if (!validDecision(decision, parsed.seat as MissionRole)) return null;
       if (phases.has(decision.phase)) return null;
       phases.add(decision.phase);
+    }
+    if (parsed.dealLost) {
+      if (
+        (parsed.dealLost.phase !== "pilot" && parsed.dealLost.phase !== "scale") ||
+        typeof parsed.dealLost.at !== "number"
+      ) {
+        return null;
+      }
     }
     if (parsed.transfer) {
       if (
